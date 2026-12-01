@@ -1,7 +1,7 @@
 import { LexiconEntry } from "./greekLexicon";
 
 interface LexiconShard {
-  letter: string;
+  prefix: string;
   lemmas: Record<string, LexiconEntry>;
   forms: Record<string, string>;
 }
@@ -9,16 +9,22 @@ interface LexiconShard {
 const GREEK_LETTERS = new Set("αβγδεζηθικλμνξοπρστυφχψω".split(""));
 const shardCache = new Map<string, LexiconShard | null>();
 
-function getShardLetter(normalized: string): string {
-  if (!normalized) return "other";
-  let first = normalized[0];
-  if (first === "ς") first = "σ";
-  return GREEK_LETTERS.has(first) ? first : "other";
+function getShardKey(normalized: string): string {
+  const chars: string[] = [];
+  for (const ch of normalized) {
+    const c = ch === "ς" ? "σ" : ch;
+    if (GREEK_LETTERS.has(c)) {
+      chars.push(c);
+    }
+    if (chars.length === 2) break;
+  }
+  if (chars.length === 0) return "other";
+  return chars.join("");
 }
 
-async function loadShard(letter: string): Promise<LexiconShard | null> {
-  if (shardCache.has(letter)) {
-    return shardCache.get(letter) ?? null;
+async function loadShard(key: string): Promise<LexiconShard | null> {
+  if (shardCache.has(key)) {
+    return shardCache.get(key) ?? null;
   }
 
   if (typeof window === "undefined") {
@@ -26,19 +32,19 @@ async function loadShard(letter: string): Promise<LexiconShard | null> {
   }
 
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-  const url = `${basePath}/lexicon/${encodeURIComponent(letter)}.json`;
+  const url = `${basePath}/lexicon/${encodeURIComponent(key)}.json`;
 
   try {
     const res = await fetch(url, { cache: "force-cache" });
     if (!res.ok) {
-      shardCache.set(letter, null);
+      shardCache.set(key, null);
       return null;
     }
     const data = (await res.json()) as LexiconShard;
-    shardCache.set(letter, data);
+    shardCache.set(key, data);
     return data;
   } catch {
-    shardCache.set(letter, null);
+    shardCache.set(key, null);
     return null;
   }
 }
@@ -46,8 +52,8 @@ async function loadShard(letter: string): Promise<LexiconShard | null> {
 export async function lookupInShardedLexicon(
   normalized: string
 ): Promise<LexiconEntry | null> {
-  const letter = getShardLetter(normalized);
-  const shard = await loadShard(letter);
+  const key = getShardKey(normalized);
+  const shard = await loadShard(key);
   if (!shard) return null;
 
   const lemmaId = shard.forms[normalized];

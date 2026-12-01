@@ -359,10 +359,14 @@ export function UniversalGrammarTable({ word }: UniversalGrammarTableProps) {
                                 {/* Inline Cell Expansion */}
                                 {isExpanded && (
                                   <div className="mt-2 border-t border-[#0F766E]/15 pt-2 text-[11px] leading-relaxed text-[#3F3F46]">
-                                    <div>{f.meaning}</div>
-                                    <div className="mt-1 font-serif italic text-[#0F766E]">
-                                      «{f.example}»
+                                    <div>
+                                      {f.meaning || `${f.label} του «${word.lemma}»`}
                                     </div>
+                                    {f.example && (
+                                      <div className="mt-1 font-serif italic text-[#0F766E]">
+                                        «{f.example}»
+                                      </div>
+                                    )}
                                   </div>
                                 )}
                               </button>
@@ -443,7 +447,8 @@ export function UniversalGrammarTable({ word }: UniversalGrammarTableProps) {
                 Ιδιαίτερη Σημασία / Ερμηνεία
               </div>
               <p className="mt-1 text-sm leading-relaxed text-[#18181B]">
-                {selectedForm.meaning}
+                {selectedForm.meaning ||
+                  `${selectedForm.label} του λήμματος «${word.lemma}».`}
               </p>
             </div>
             <div>
@@ -451,7 +456,7 @@ export function UniversalGrammarTable({ word }: UniversalGrammarTableProps) {
                 Παράδειγμα Χρήσης
               </div>
               <p className="mt-1 rounded-lg border border-[#E5E0D8] bg-white px-3.5 py-2 font-serif text-base italic text-[#18181B]">
-                «{selectedForm.example}»
+                «{selectedForm.example || `... ${selectedForm.form} ...`}»
               </p>
             </div>
           </div>
