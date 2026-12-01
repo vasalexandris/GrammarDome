@@ -29,6 +29,10 @@ import {
 } from "@/lib/grammar/greekAnalyzer";
 import { analyzeEnglishSentence } from "@/lib/grammar/englishAnalyzer";
 import {
+  analyzeLinearASentence,
+  isLinearAText,
+} from "@/lib/grammar/linearAAnalyzer";
+import {
   buildSentencePatternProfile,
   computeDimensionDistributions,
   computeTransitionProbabilities,
@@ -38,6 +42,9 @@ import {
 import { SentenceAnalysis } from "@/lib/grammar/types";
 
 async function analyzeAutoLanguage(text: string): Promise<SentenceAnalysis> {
+  if (isLinearAText(text)) {
+    return analyzeLinearASentence(text);
+  }
   const hasGreek = /[\u0370-\u03FF\u1F00-\u1FFF]/.test(text);
   if (hasGreek) {
     return analyzeGreekSentenceAsync(text);

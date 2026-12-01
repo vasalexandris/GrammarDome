@@ -89,6 +89,28 @@ export const CORPUS_DATASETS: CorpusDataset[] = [
       "He wants to write a good letter later",
     ],
   },
+  {
+    id: "linear-a",
+    name: "Γραμμική Α — Επιγραφές (14)",
+    language: "en",
+    description: "Αυθεντικές μεταγραφές πινακίδων Αγίας Τριάδας (HT) & τραπεζών σπονδών (Za).",
+    sentences: [
+      "A-TA-I-*301-WA-JA JA-SA-SA-RA-ME U-NA-KA-NA-SI I-PI-NA-MA SI-RU-TE",
+      "A-TA-I-*301-WA-JA A-SA-SA-RA-ME U-NA-KA-NA-SI I-PI-NA-MA SI-RU-TE",
+      "JA-DI-KI-TE-TE DU-PU2-RE JA-SA-SA-RA-ME U-NA-KA-NA-SI I-PI-NA-MA SI-RU-TE",
+      "A-TA-I-*301-WA-JA JA-SU-MA-TU-RE U-NA-KA-NA-SI I-PI-NA-MA SI-RU-TE",
+      "PA-I-TO GRA 30 VINUM 12",
+      "SU-KI-RI-TA OLEUM 15 FICUS 8",
+      "KU-PA3-NU GRA 10 KU-RO 10",
+      "DI-DE-RU VINUM 25 KI-RO 5",
+      "QA-QA-RU OLEUM 40 KU-RO 40",
+      "SA-RA2 GRA 60 VINUM 20 FICUS 15 KU-RO 95",
+      "PA-I-TO VIR 18 MUL 12 KU-RO 30",
+      "SU-KI-RI-TA VIR 10 KI-RO 2",
+      "TE-TU GRA 50 PO-TO-KU-RO 150",
+      "PI-TA-KA-SE SE-TO-I-JA VINUM 14 KU-RO 14",
+    ],
+  },
 ];
 
 export function splitTextIntoSentences(rawText: string): string[] {
