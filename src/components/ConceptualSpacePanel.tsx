@@ -1,19 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import {
   AlertTriangle,
-  ArrowRightLeft,
   BarChart3,
   BookOpen,
-  ChevronRight,
   Download,
   Globe2,
   Sparkles,
   Tag,
   X,
 } from "lucide-react";
-import { InflectedForm, WordAnalysis } from "@/lib/grammar/types";
+import { WordAnalysis } from "@/lib/grammar/types";
+import { UniversalGrammarTable } from "./UniversalGrammarTable";
 
 interface ConceptualSpacePanelProps {
   word: WordAnalysis;
@@ -33,10 +31,6 @@ const POS_COLOR_MAP: Record<string, string> = {
 };
 
 export function ConceptualSpacePanel({ word, onClose }: ConceptualSpacePanelProps) {
-  // Default spotlight to the current form if found in paradigms, otherwise first form
-  const allForms = word.paradigms.flatMap((g) => g.forms);
-  const initialForm = allForms.find((f) => f.isCurrent) || allForms[0] || null;
-  const [selectedForm, setSelectedForm] = useState<InflectedForm | null>(initialForm);
 
   const badgeStyle =
     POS_COLOR_MAP[word.pos] || "bg-[#F4F4F5] text-[#3F3F46] border-[#E4E4E7]";
@@ -278,119 +272,8 @@ export function ConceptualSpacePanel({ word, onClose }: ConceptualSpacePanelProp
           </div>
         )}
 
-        {/* 3. Inflectional Paradigms with Clickable Forms -> Form Spotlight */}
-        {word.paradigms.length > 0 && (
-          <div className="p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[#18181B]">
-                <ArrowRightLeft className="h-4 w-4 text-[#0F766E]" />
-                <h3 className="font-serif text-xl font-semibold">
-                  Όλες οι Μορφές &amp; Κλιτικό Παράδειγμα
-                </h3>
-              </div>
-              <span className="text-xs text-[#71717A]">
-                Πάτησε πάνω σε οποιαδήποτε μορφή για την ιδιαίτερη σημασία και παράδειγμά της
-              </span>
-            </div>
-
-            <div className="mt-5 grid gap-6 lg:grid-cols-12">
-              {/* Clickable Paradigm Groups */}
-              <div className="space-y-5 lg:col-span-7">
-                {word.paradigms.map((group) => (
-                  <div key={group.groupTitle}>
-                    <h4 className="font-medium text-sm text-[#18181B]">
-                      {group.groupTitle}
-                    </h4>
-                    {group.subtitle && (
-                      <p className="mt-0.5 text-xs text-[#71717A]">{group.subtitle}</p>
-                    )}
-
-                    <div className="mt-2.5 flex flex-wrap gap-2">
-                      {group.forms.map((f) => {
-                        const isSelected = selectedForm?.id === f.id;
-                        return (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setSelectedForm(f)}
-                            className={`group flex items-center gap-2 rounded-xl border px-3 py-2 text-left transition-all ${
-                              isSelected
-                                ? "border-[#0F766E] bg-[#F0FDFA] ring-1 ring-[#0F766E]/30"
-                                : f.isCurrent
-                                  ? "border-[#B45309]/50 bg-[#FFFBEB] hover:border-[#0F766E]"
-                                  : "border-[#E5E0D8] bg-[#FAF8F5] hover:border-[#0F766E] hover:bg-white"
-                            }`}
-                          >
-                            <div>
-                              <div className="font-serif text-base font-semibold text-[#18181B]">
-                                {f.form}
-                              </div>
-                              <div className="font-mono text-[10px] text-[#71717A]">
-                                {f.label}
-                              </div>
-                            </div>
-                            <ChevronRight
-                              className={`h-3.5 w-3.5 transition-transform ${
-                                isSelected
-                                  ? "text-[#0F766E] translate-x-0.5"
-                                  : "text-[#A1A1AA] group-hover:text-[#0F766E]"
-                              }`}
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Form Spotlight Drawer */}
-              <div className="lg:col-span-5">
-                {selectedForm && (
-                  <div className="sticky top-24 rounded-xl border border-[#0F766E]/30 bg-[#F0FDFA]/50 p-5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#0F766E]">
-                        Εστίαση Μορφής
-                      </span>
-                      {selectedForm.isCurrent && (
-                        <span className="rounded-full bg-[#FFFBEB] border border-[#FDE68A] px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#B45309]">
-                          Τρέχουσα στην πρόταση
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-2 font-serif text-2xl font-semibold text-[#18181B]">
-                      {selectedForm.form}
-                    </div>
-                    <div className="mt-0.5 font-mono text-xs text-[#0F766E]">
-                      {selectedForm.label}
-                    </div>
-
-                    <div className="mt-4 space-y-3 border-t border-[#0F766E]/15 pt-4">
-                      <div>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                          Ιδιαίτερη Σημασία / Ερμηνεία
-                        </div>
-                        <p className="mt-1 text-sm leading-relaxed text-[#18181B]">
-                          {selectedForm.meaning}
-                        </p>
-                      </div>
-
-                      <div>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
-                          Παράδειγμα Χρήσης
-                        </div>
-                        <p className="mt-1 rounded-lg border border-[#E5E0D8] bg-white px-3.5 py-2.5 font-serif text-base italic text-[#18181B]">
-                          «{selectedForm.example}»
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        {/* 3. Universal Grammar Table (Full Matrix + Inline Expansion + Compare Mode) */}
+        <UniversalGrammarTable word={word} />
 
         {/* 4. Synonyms & Antonyms */}
         {(word.synonyms.length > 0 || word.antonyms.length > 0) && (
