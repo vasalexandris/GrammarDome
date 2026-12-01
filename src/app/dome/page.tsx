@@ -1,0 +1,272 @@
+"use client";
+
+import { Suspense, useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowDown, ChevronDown, Info, Search, Sparkles } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { ConceptualSpacePanel } from "@/components/ConceptualSpacePanel";
+import { analyzeGreekSentence } from "@/lib/grammar/greekAnalyzer";
+import { SentenceAnalysis, WordAnalysis } from "@/lib/grammar/types";
+
+const EXAMPLE_SENTENCES = [
+  "Χθές πήγα μια βόλτα",
+  "Ο καλός φίλος μου έγραψε ένα μεγάλο γράμμα",
+  "Η γλώσσα είναι ζωντανός οργανισμός",
+  "Αν και έβρεχε δυνατά, βγήκαμε έξω",
+];
+
+function DomeWorkspace() {
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") || EXAMPLE_SENTENCES[0];
+
+  const [sentence, setSentence] = useState(initialQuery);
+  const [analysis, setAnalysis] = useState<SentenceAnalysis | null>(() =>
+    analyzeGreekSentence(initialQuery)
+  );
+  const [selectedTokenId, setSelectedTokenId] = useState<string | null>(() => {
+    const initial = analyzeGreekSentence(initialQuery);
+    const firstWord = initial.tokens.find((t) => t.pos !== "punctuation");
+    return firstWord ? firstWord.id : null;
+  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const runAnalysis = useCallback(async (textToAnalyze: string) => {
+    const trimmed = textToAnalyze.trim();
+    if (!trimmed) return;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL;
+      let data: SentenceAnalysis;
+
+      if (apiBase) {
+        const res = await fetch(`${apiBase}/analyze`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sentence: trimmed, language: "el" }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          setError(json.error || "Σφάλμα κατά την ανάλυση.");
+          return;
+        }
+        data = json;
+      } else {
+        data = analyzeGreekSentence(trimmed);
+      }
+
+      setAnalysis(data);
+      const firstWord = (data.tokens as WordAnalysis[]).find(
+        (t) => t.pos !== "punctuation"
+      );
+      setSelectedTokenId(firstWord ? firstWord.id : null);
+    } catch {
+      setError("Αδυναμία επικοινωνίας με τη γλωσσολογική μηχανή.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    runAnalysis(sentence);
+  };
+
+  const handleExampleClick = (example: string) => {
+    setSentence(example);
+    runAnalysis(example);
+  };
+
+  const selectedToken =
+    analysis?.tokens.find((t) => t.id === selectedTokenId) || null;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Navbar active="dome" />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
+        {/* Top Control Header */}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#0F766E]">
+              Εργαστήριο Γραμματικής Ανάλυσης
+            </p>
+            <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight text-[#18181B] sm:text-4xl">
+              Εισαγωγή &amp; Διάσπαση Πρότασης
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 rounded-full border border-[#E5E0D8] bg-white p-1 text-xs">
+            <span className="rounded-full bg-[#0F766E] px-3 py-1 font-medium text-white">
+              Ελληνικά (EL)
+            </span>
+            <span
+              title="Η αγγλική γλώσσα προστίθεται στη Φάση 2"
+              className="cursor-not-allowed rounded-full px-3 py-1 text-[#A1A1AA]"
+            >
+              English (Σύντομα)
+            </span>
+          </div>
+        </div>
+
+        {/* Sentence Input Form */}
+        <form onSubmit={handleSubmit} className="mt-6">
+          <div className="flex flex-col gap-3 rounded-2xl border border-[#D6D0C6] bg-white p-3 shadow-sm sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-3 px-2">
+              <Search className="h-5 w-5 shrink-0 text-[#71717A]" />
+              <input
+                id="sentence-input"
+                type="text"
+                value={sentence}
+                onChange={(e) => setSentence(e.target.value)}
+                placeholder="Γράψτε μια ελληνική πρόταση, π.χ. Χθές πήγα μια βόλτα..."
+                className="w-full bg-transparent py-2 font-serif text-xl text-[#18181B] placeholder:text-[#A1A1AA] focus:outline-none"
+              />
+            </div>
+            <button
+              id="analyze-submit-btn"
+              type="submit"
+              disabled={isLoading || !sentence.trim()}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-6 py-3 text-sm font-medium text-white transition-all hover:bg-[#115E59] disabled:opacity-50"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>{isLoading ? "Ανάλυση..." : "Ανάλυση Πρότασης"}</span>
+            </button>
+          </div>
+
+          {/* Curated Examples */}
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-[#71717A]">Παραδείγματα:</span>
+            {EXAMPLE_SENTENCES.map((ex) => (
+              <button
+                key={ex}
+                type="button"
+                onClick={() => handleExampleClick(ex)}
+                className={`rounded-full border px-3 py-1 transition-colors ${
+                  sentence === ex
+                    ? "border-[#0F766E] bg-[#F0FDFA] text-[#0F766E] font-medium"
+                    : "border-[#E5E0D8] bg-white text-[#52525B] hover:border-[#0F766E] hover:text-[#18181B]"
+                }`}
+              >
+                «{ex}»
+              </button>
+            ))}
+          </div>
+        </form>
+
+        {error && (
+          <div className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {error}
+          </div>
+        )}
+
+        {/* Word Chunks Strip */}
+        {analysis && (
+          <div className="mt-10">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs uppercase tracking-wider text-[#71717A]">
+                  Δομικά Στοιχεία Πρότασης ({analysis.tokens.length} chunks)
+                </span>
+              </div>
+              <span className="flex items-center gap-1 text-xs text-[#71717A]">
+                <ArrowDown className="h-3.5 w-3.5 text-[#0F766E]" />
+                Πάτησε σε οποιαδήποτε λέξη για να ξεδιπλωθεί ο εννοιολογικός της χώρος
+              </span>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-3">
+              {analysis.tokens.map((token) => {
+                const isSelected = token.id === selectedTokenId;
+                const isPunct = token.pos === "punctuation";
+
+                return (
+                  <button
+                    key={token.id}
+                    id={`chunk-${token.index}`}
+                    type="button"
+                    onClick={() =>
+                      setSelectedTokenId(isSelected ? null : token.id)
+                    }
+                    className={`group relative flex flex-col items-start rounded-2xl border px-4 py-3 text-left transition-all ${
+                      isPunct ? "min-w-[3.5rem] items-center justify-center" : "min-w-[8.5rem]"
+                    } ${
+                      isSelected
+                        ? "border-[#0F766E] bg-[#F0FDFA] shadow-sm ring-2 ring-[#0F766E]/20"
+                        : "border-[#E5E0D8] bg-white hover:border-[#0F766E]/60 hover:shadow-sm"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="font-serif text-2xl font-semibold text-[#18181B]">
+                        {token.surface}
+                      </span>
+                      {!isPunct && (
+                        <ChevronDown
+                          className={`h-4 w-4 transition-transform ${
+                            isSelected
+                              ? "rotate-180 text-[#0F766E]"
+                              : "text-[#A1A1AA] group-hover:text-[#0F766E]"
+                          }`}
+                        />
+                      )}
+                    </div>
+
+                    <span
+                      className={`mt-1 text-xs font-medium ${
+                        isSelected ? "text-[#0F766E]" : "text-[#52525B]"
+                      }`}
+                    >
+                      {token.posLabel}
+                    </span>
+
+                    {!isPunct && (
+                      <span className="mt-0.5 font-mono text-[10px] text-[#71717A]">
+                        ρίζα: {token.root}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Syntactic Note Banner (when present) */}
+            {analysis.syntacticNote && (
+              <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#E5E0D8] bg-[#F3EFEA]/70 px-4 py-3 text-sm text-[#3F3F46]">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
+                <p>{analysis.syntacticNote}</p>
+              </div>
+            )}
+
+            {/* Expanded Conceptual Space Panel */}
+            {selectedToken && (
+              <div className="mt-8">
+                <ConceptualSpacePanel
+                  key={selectedToken.id}
+                  word={selectedToken}
+                  onClose={() => setSelectedTokenId(null)}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default function DomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#FAF8F5] text-sm text-[#52525B]">
+          Φόρτωση Θόλου Γραμματικής...
+        </div>
+      }
+    >
+      <DomeWorkspace />
+    </Suspense>
+  );
+}
