@@ -1,19 +1,27 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
   Binary,
+  Database,
   Eye,
   EyeOff,
+  FileText,
   GitCompareArrows,
   Plus,
   Sparkles,
   Trash2,
+  TrendingUp,
+  Upload,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import {
+  CORPUS_DATASETS,
+  splitTextIntoSentences,
+} from "@/lib/grammar/dialogueDatasets";
 import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
 import {
   analyzeGreekSentence,
@@ -23,34 +31,43 @@ import {
   buildSentencePatternProfile,
   computeDimensionDistributions,
   extractAxisTransitions,
+  extractTopFormulas,
 } from "@/lib/grammar/patternEngine";
 import { SentenceAnalysis } from "@/lib/grammar/types";
 
-const INITIAL_CORPUS = [
-  "Χθές πήγα μια βόλτα",
-  "Σήμερα θέλω να βγω έξω",
-  "Προσπάθησα αλλά δεν τα κατάφερα",
-  "Ο καλός φίλος μου έγραψε ένα μεγάλο γράμμα",
-  "Αν και έβρεχε δυνατά, βγήκαμε έξω",
-  "Η γλώσσα είναι ζωντανός οργανισμός",
-];
-
 export default function PatternsPage() {
+  const [activeDatasetId, setActiveDatasetId] = useState<string>("core");
   const [analyses, setAnalyses] = useState<SentenceAnalysis[]>(() =>
-    INITIAL_CORPUS.map((s) => analyzeGreekSentence(s))
+    CORPUS_DATASETS[0].sentences.map((s) => analyzeGreekSentence(s))
   );
   const [newSentence, setNewSentence] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
+  const [batchText, setBatchText] = useState("");
+  const [showBatchPanel, setShowBatchPanel] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [blindMode, setBlindMode] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const loadSentencesBatch = async (sentences: string[], datasetId: string) => {
+    setIsProcessing(true);
+    setActiveDatasetId(datasetId);
+    try {
+      const enriched = await Promise.all(
+        sentences.map((s) => analyzeGreekSentenceAsync(s))
+      );
+      setAnalyses(enriched);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
 
   // Hydrate initial corpus with sharded Kaikki data on mount
   useEffect(() => {
     let active = true;
-    Promise.all(INITIAL_CORPUS.map((s) => analyzeGreekSentenceAsync(s))).then(
-      (enriched) => {
-        if (active) setAnalyses(enriched);
-      }
-    );
+    Promise.all(
+      CORPUS_DATASETS[0].sentences.map((s) => analyzeGreekSentenceAsync(s))
+    ).then((enriched) => {
+      if (active) setAnalyses(enriched);
+    });
     return () => {
       active = false;
     };
@@ -60,6 +77,8 @@ export default function PatternsPage() {
     () => analyses.map((a) => buildSentencePatternProfile(a)),
     [analyses]
   );
+
+  const topFormulas = useMemo(() => extractTopFormulas(profiles), [profiles]);
 
   const transitions = useMemo(
     () => extractAxisTransitions(profiles),
@@ -71,7 +90,6 @@ export default function PatternsPage() {
     [profiles]
   );
 
-  // Deterministic symbol map for Blind / Decipherment Mode
   const symbolMap = useMemo(() => {
     const map = new Map<string, string>();
     let counter = 1;
@@ -91,14 +109,35 @@ export default function PatternsPage() {
     e.preventDefault();
     const trimmed = newSentence.trim();
     if (!trimmed) return;
-    setIsAdding(true);
+    setIsProcessing(true);
     try {
       const result = await analyzeGreekSentenceAsync(trimmed);
       setAnalyses((prev) => [result, ...prev]);
       setNewSentence("");
+      setActiveDatasetId("custom");
     } finally {
-      setIsAdding(false);
+      setIsProcessing(false);
     }
+  };
+
+  const handleAnalyzeBatchText = async () => {
+    const sentences = splitTextIntoSentences(batchText).slice(0, 80);
+    if (sentences.length === 0) return;
+    await loadSentencesBatch(sentences, "custom");
+    setShowBatchPanel(false);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const sentences = splitTextIntoSentences(text).slice(0, 80);
+    if (sentences.length > 0) {
+      setBatchText(sentences.join("\n"));
+      await loadSentencesBatch(sentences, "custom");
+      setShowBatchPanel(false);
+    }
+    e.target.value = "";
   };
 
   const handleRemoveSentence = (idx: number) => {
@@ -114,18 +153,15 @@ export default function PatternsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#0F766E]">
-              Βήμα 3 · Εργαστήριο Μοτίβων &amp; Αποκρυπτογράφησης
+              Βήμα 3 · Αυτόματη Ανακάλυψη Μοτίβων &amp; Αποκρυπτογράφηση
             </p>
             <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight text-[#18181B] sm:text-4xl">
               Ανακάλυψη Δομικών Μοτίβων Γλώσσας
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#52525B]">
-              Συγκρίνει πολλαπλές προτάσεις πάνω στους{" "}
-              <strong className="font-medium text-[#18181B]">
-                7 Εννοιολογικούς Άξονες
-              </strong>
-              , εντοπίζει επαναλαμβανόμενες μεταβάσεις και προσομοιώνει ανάλυση άγνωστης
-              γλώσσας βάσει θέσης και συχνότητας.
+              Φόρτωσε έτοιμα datasets διαλόγων ή ανέβασε δικό σου κείμενο (`.txt`) για να
+              εντοπιστούν αυτόματα οι κυρίαρχες συνταγές αξόνων, οι μεταβάσεις και οι
+              θέσεις-άγκυρες.
             </p>
           </div>
 
@@ -147,11 +183,97 @@ export default function PatternsPage() {
             ) : (
               <>
                 <EyeOff className="h-4 w-4 text-[#0F766E]" />
-                <span>Προσομοίωση Άγνωστης Γλώσσας (Blind Mode)</span>
+                <span>Blind Mode (Αποκρυπτογράφηση)</span>
               </>
             )}
           </button>
         </div>
+
+        {/* Automated Dataset Selector & Batch Import Bar */}
+        <section className="mt-6 rounded-2xl border border-[#E5E0D8] bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-[#71717A] mr-1">
+                <Database className="h-3.5 w-3.5 text-[#0F766E]" />
+                Datasets:
+              </span>
+              {CORPUS_DATASETS.map((ds) => {
+                const isActive = activeDatasetId === ds.id;
+                return (
+                  <button
+                    key={ds.id}
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => loadSentencesBatch(ds.sentences, ds.id)}
+                    title={ds.description}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                      isActive
+                        ? "border-[#0F766E] bg-[#0F766E] text-white"
+                        : "border-[#E5E0D8] bg-[#FAF8F5] text-[#18181B] hover:border-[#0F766E]"
+                    }`}
+                  >
+                    {ds.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowBatchPanel((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D0C6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#18181B] hover:border-[#0F766E] hover:text-[#0F766E]"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                <span>Επικόλληση Διαλόγου / Κειμένου</span>
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".txt,.csv"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D0C6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#18181B] hover:border-[#0F766E] hover:text-[#0F766E]"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                <span>Ανέβασμα .txt</span>
+              </button>
+            </div>
+          </div>
+
+          {showBatchPanel && (
+            <div className="mt-4 border-t border-[#F3EFEA] pt-4">
+              <textarea
+                rows={5}
+                value={batchText}
+                onChange={(e) => setBatchText(e.target.value)}
+                placeholder="Επικολλήστε έναν διάλογο ή πολλαπλές προτάσεις (μία ανά γραμμή ή χωρισμένες με τελεία/ερωτηματικό)..."
+                className="w-full rounded-xl border border-[#D6D0C6] bg-[#FAF8F5] p-3 font-serif text-base text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#0F766E] focus:outline-none"
+              />
+              <div className="mt-2.5 flex items-center justify-between">
+                <span className="text-xs text-[#71717A]">
+                  Αυτόματος διαχωρισμός έως 80 προτάσεων ανά παρτίδα.
+                </span>
+                <button
+                  type="button"
+                  disabled={isProcessing || !batchText.trim()}
+                  onClick={handleAnalyzeBatchText}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2 text-xs font-medium text-white hover:bg-[#115E59] disabled:opacity-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>
+                    {isProcessing ? "Επεξεργασία..." : "Αυτόματη Εξαγωγή Μοτίβων"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
 
         {/* Blind Mode Notice */}
         {blindMode && (
@@ -166,134 +288,65 @@ export default function PatternsPage() {
           </div>
         )}
 
-        {/* Add Sentence to Corpus */}
-        <form onSubmit={handleAddSentence} className="mt-6">
-          <div className="flex flex-col gap-3 rounded-2xl border border-[#D6D0C6] bg-white p-3 shadow-sm sm:flex-row sm:items-center">
-            <input
-              id="corpus-sentence-input"
-              type="text"
-              value={newSentence}
-              onChange={(e) => setNewSentence(e.target.value)}
-              placeholder="Πρόσθεσε μια νέα πρόταση στο corpus για σύγκριση μοτίβων..."
-              className="flex-1 bg-transparent px-3 py-2 font-serif text-lg text-[#18181B] placeholder:text-[#A1A1AA] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={isAdding || !newSentence.trim()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#115E59] disabled:opacity-50"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{isAdding ? "Ανάλυση..." : "Προσθήκη στο Corpus"}</span>
-            </button>
-          </div>
-        </form>
-
-        {/* Section 1: Sentence Conceptual Recipes */}
-        <section className="mt-10">
-          <div className="flex items-center gap-2 text-[#18181B]">
-            <Sparkles className="h-4 w-4 text-[#0F766E]" />
-            <h2 className="font-serif text-2xl font-semibold">
-              1. Συνταγές Αξόνων ανά Πρόταση ({profiles.length} προτάσεις)
-            </h2>
-          </div>
-
-          <div className="mt-4 space-y-4">
-            {profiles.map((p, idx) => (
-              <div
-                key={`${p.sentence}-${idx}`}
-                className="rounded-2xl border border-[#E5E0D8] bg-white p-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <div className="font-serif text-xl font-semibold text-[#18181B]">
-                      {blindMode
-                        ? p.tokens
-                            .map((t) => symbolMap.get(t.normalized) || "SYM")
-                            .join(" ")
-                        : `«${p.sentence}»`}
-                    </div>
-                    {p.formulaLabel && (
-                      <div className="mt-1 font-mono text-xs text-[#0F766E]">
-                        Συνταγή: {p.formulaLabel}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Link
-                      href={`/dome?q=${encodeURIComponent(p.sentence)}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#0F766E] hover:border-[#0F766E]"
-                    >
-                      <span>Ανάλυση</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                    {profiles.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSentence(idx)}
-                        title="Αφαίρεση από το corpus"
-                        className="rounded-full border border-[#E5E0D8] p-1.5 text-[#71717A] hover:border-red-300 hover:text-red-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Token-by-token axis sequence */}
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  {p.tokens.map((t, tidx) => {
-                    const meta = t.semanticDimension
-                      ? SEMANTIC_DIMENSIONS[t.semanticDimension]
-                      : null;
-                    return (
-                      <div key={t.id} className="flex items-center gap-1.5">
-                        <div className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5] px-3 py-1.5">
-                          <div className="font-serif text-sm font-semibold text-[#18181B]">
-                            {blindMode
-                              ? symbolMap.get(t.normalized) || "SYM"
-                              : t.surface}
-                          </div>
-                          {meta ? (
-                            <span
-                              className={`mt-1 inline-block rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${meta.badgeClass}`}
-                            >
-                              {meta.shortLabel}
-                            </span>
-                          ) : (
-                            <span className="mt-1 inline-block font-mono text-[10px] text-[#A1A1AA]">
-                              {t.posLabel}
-                            </span>
-                          )}
-                        </div>
-                        {tidx < p.tokens.length - 1 && (
-                          <ArrowRight className="h-3.5 w-3.5 text-[#D4D4D8]" />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Section 2 & 3 Grid: Recurring Transitions + Positional Decipherment Matrix */}
-        <div className="mt-12 grid gap-8 lg:grid-cols-12">
-          {/* Recurring Axis Transitions */}
+        {/* Automated Discovery: Top Recurring Formulas + Transitions + Positional Matrix */}
+        <div className="mt-8 grid gap-6 lg:grid-cols-12">
+          {/* Dominant Sentence Recipes */}
           <section className="lg:col-span-5 rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-sm">
             <div className="flex items-center gap-2 text-[#18181B]">
-              <GitCompareArrows className="h-4 w-4 text-[#0F766E]" />
+              <TrendingUp className="h-4 w-4 text-[#0F766E]" />
               <h2 className="font-serif text-xl font-semibold">
-                2. Επαναλαμβανόμενες Μεταβάσεις
+                Κυρίαρχες Συνταγές Αξόνων
               </h2>
             </div>
             <p className="mt-1 text-xs text-[#71717A]">
-              Ποιοι εννοιολογικοί άξονες ακολουθούν συχνότερα ο ένας τον άλλον:
+              Τα πιο συχνά εννοιολογικά μοτίβα προτάσεων στο ενεργό dataset ({profiles.length} προτάσεις):
             </p>
 
-            <div className="mt-4 space-y-3">
-              {transitions.slice(0, 10).map((tr) => {
+            <div className="mt-4 space-y-3 max-h-[420px] overflow-y-auto pr-1">
+              {topFormulas.slice(0, 8).map((fp) => (
+                <div
+                  key={fp.formula}
+                  className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5]/70 p-3.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-mono text-xs font-medium text-[#0F766E]">
+                      {fp.formula}
+                    </div>
+                    <span className="shrink-0 rounded-full bg-white border border-[#E5E0D8] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#18181B]">
+                      ×{fp.count} ({fp.percentage}%)
+                    </span>
+                  </div>
+                  {!blindMode && (
+                    <div className="mt-2 space-y-1">
+                      {fp.examples.map((ex) => (
+                        <div
+                          key={ex}
+                          className="font-serif text-sm italic text-[#52525B]"
+                        >
+                          «{ex}»
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Recurring Axis Transitions */}
+          <section className="lg:col-span-7 rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-sm">
+            <div className="flex items-center gap-2 text-[#18181B]">
+              <GitCompareArrows className="h-4 w-4 text-[#0F766E]" />
+              <h2 className="font-serif text-xl font-semibold">
+                Κυρίαρχες Μεταβάσεις (Άξονας → Άξονας)
+              </h2>
+            </div>
+            <p className="mt-1 text-xs text-[#71717A]">
+              Ποιοι εννοιολογικοί άξονες συνδέονται συχνότερα διαδοχικά:
+            </p>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 max-h-[420px] overflow-y-auto pr-1">
+              {transitions.slice(0, 12).map((tr) => {
                 const fromMeta = SEMANTIC_DIMENSIONS[tr.from];
                 const toMeta = SEMANTIC_DIMENSIONS[tr.to];
                 return (
@@ -302,7 +355,7 @@ export default function PatternsPage() {
                     className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5]/60 p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1">
                         <span
                           className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${fromMeta.badgeClass}`}
                         >
@@ -337,92 +390,198 @@ export default function PatternsPage() {
               })}
             </div>
           </section>
+        </div>
 
-          {/* Positional Decipherment Matrix */}
-          <section className="lg:col-span-7 rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-sm">
+        {/* Positional Decipherment Matrix */}
+        <section className="mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-sm">
+          <div className="flex items-center gap-2 text-[#18181B]">
+            <Binary className="h-4 w-4 text-[#B45309]" />
+            <h2 className="font-serif text-xl font-semibold">
+              Χάρτης Θέσης &amp; Συχνότητας (Decipherment Matrix)
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-[#71717A]">
+            Πού «αγκυρώνεται» κάθε εννοιολογικός άξονας μέσα στις προτάσεις (Αρχή /
+            Μέσο / Τέλος):
+          </p>
+
+          <div className="mt-4 overflow-x-auto rounded-xl border border-[#E5E0D8]">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#E5E0D8] bg-[#FAF8F5] font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                  <th className="px-4 py-3">Εννοιολογικός Άξονας</th>
+                  <th className="px-3 py-3 text-center">Συχνότητα</th>
+                  <th className="px-3 py-3 text-center">Αρχή</th>
+                  <th className="px-3 py-3 text-center">Μέσο</th>
+                  <th className="px-3 py-3 text-center">Τέλος</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#F3EFEA]">
+                {distributions.map((d) => {
+                  const meta = SEMANTIC_DIMENSIONS[d.dimension];
+                  return (
+                    <tr key={d.dimension} className="hover:bg-[#FAF8F5]/50">
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${meta.badgeClass}`}
+                        >
+                          {meta.shortLabel}
+                        </span>
+                        {!blindMode && (
+                          <div className="mt-1 text-[11px] text-[#71717A]">
+                            {d.sampleWords.join(", ")}
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-center font-mono text-xs font-semibold text-[#18181B]">
+                        {d.count} ({d.percentage}%)
+                      </td>
+                      <td className="px-3 py-3 text-center font-mono text-xs">
+                        <span
+                          className={
+                            d.positions.start > 0
+                              ? "font-bold text-[#0F766E]"
+                              : "text-[#D4D4D8]"
+                          }
+                        >
+                          {d.positions.start}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-center font-mono text-xs">
+                        <span
+                          className={
+                            d.positions.middle > 0
+                              ? "font-bold text-[#18181B]"
+                              : "text-[#D4D4D8]"
+                          }
+                        >
+                          {d.positions.middle}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-center font-mono text-xs">
+                        <span
+                          className={
+                            d.positions.end > 0
+                              ? "font-bold text-[#B45309]"
+                              : "text-[#D4D4D8]"
+                          }
+                        >
+                          {d.positions.end}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Add single sentence + Full Corpus List */}
+        <section className="mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2 text-[#18181B]">
-              <Binary className="h-4 w-4 text-[#B45309]" />
-              <h2 className="font-serif text-xl font-semibold">
-                3. Χάρτης Θέσης &amp; Συχνότητας (Decipherment Matrix)
+              <Sparkles className="h-4 w-4 text-[#0F766E]" />
+              <h2 className="font-serif text-2xl font-semibold">
+                Αναλυμένες Προτάσεις Corpus ({profiles.length})
               </h2>
             </div>
-            <p className="mt-1 text-xs text-[#71717A]">
-              Πού «αγκυρώνεται» κάθε εννοιολογικός άξονας μέσα στην πρόταση (Αρχή /
-              Μέσο / Τέλος):
-            </p>
 
-            <div className="mt-4 overflow-x-auto rounded-xl border border-[#E5E0D8]">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E5E0D8] bg-[#FAF8F5] font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
-                    <th className="px-4 py-3">Εννοιολογικός Άξονας</th>
-                    <th className="px-3 py-3 text-center">Συχνότητα</th>
-                    <th className="px-3 py-3 text-center">Αρχή</th>
-                    <th className="px-3 py-3 text-center">Μέσο</th>
-                    <th className="px-3 py-3 text-center">Τέλος</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F3EFEA]">
-                  {distributions.map((d) => {
-                    const meta = SEMANTIC_DIMENSIONS[d.dimension];
+            <form onSubmit={handleAddSentence} className="flex gap-2">
+              <input
+                id="corpus-sentence-input"
+                type="text"
+                value={newSentence}
+                onChange={(e) => setNewSentence(e.target.value)}
+                placeholder="Πρόσθεσε 1 πρόταση..."
+                className="rounded-xl border border-[#D6D0C6] bg-white px-3.5 py-2 font-serif text-sm text-[#18181B] placeholder:text-[#A1A1AA] focus:border-[#0F766E] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isProcessing || !newSentence.trim()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-xs font-medium text-white hover:bg-[#115E59] disabled:opacity-50"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Προσθήκη</span>
+              </button>
+            </form>
+          </div>
+
+          <div className="mt-4 space-y-3">
+            {profiles.map((p, idx) => (
+              <div
+                key={`${p.sentence}-${idx}`}
+                className="rounded-2xl border border-[#E5E0D8] bg-white p-4 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="font-serif text-lg font-semibold text-[#18181B]">
+                      {blindMode
+                        ? p.tokens
+                            .map((t) => symbolMap.get(t.normalized) || "SYM")
+                            .join(" ")
+                        : `«${p.sentence}»`}
+                    </div>
+                    {p.formulaLabel && (
+                      <div className="mt-0.5 font-mono text-[11px] text-[#0F766E]">
+                        Συνταγή: {p.formulaLabel}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/dome?q=${encodeURIComponent(p.sentence)}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#0F766E] hover:border-[#0F766E]"
+                    >
+                      <span>Ανάλυση</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                    {profiles.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveSentence(idx)}
+                        title="Αφαίρεση από το corpus"
+                        className="rounded-full border border-[#E5E0D8] p-1.5 text-[#71717A] hover:border-red-300 hover:text-red-600"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {p.tokens.map((t, tidx) => {
+                    const meta = t.semanticDimension
+                      ? SEMANTIC_DIMENSIONS[t.semanticDimension]
+                      : null;
                     return (
-                      <tr key={d.dimension} className="hover:bg-[#FAF8F5]/50">
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-medium ${meta.badgeClass}`}
-                          >
-                            {meta.shortLabel}
+                      <div key={t.id} className="flex items-center gap-1">
+                        <div className="rounded-lg border border-[#E5E0D8] bg-[#FAF8F5] px-2.5 py-1">
+                          <span className="font-serif text-sm font-semibold text-[#18181B] mr-1.5">
+                            {blindMode
+                              ? symbolMap.get(t.normalized) || "SYM"
+                              : t.surface}
                           </span>
-                          {!blindMode && (
-                            <div className="mt-1 text-[11px] text-[#71717A]">
-                              {d.sampleWords.join(", ")}
-                            </div>
+                          {meta && (
+                            <span
+                              className={`inline-block rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-medium ${meta.badgeClass}`}
+                            >
+                              {meta.shortLabel}
+                            </span>
                           )}
-                        </td>
-                        <td className="px-3 py-3 text-center font-mono text-xs font-semibold text-[#18181B]">
-                          {d.count} ({d.percentage}%)
-                        </td>
-                        <td className="px-3 py-3 text-center font-mono text-xs">
-                          <span
-                            className={
-                              d.positions.start > 0
-                                ? "font-bold text-[#0F766E]"
-                                : "text-[#D4D4D8]"
-                            }
-                          >
-                            {d.positions.start}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-center font-mono text-xs">
-                          <span
-                            className={
-                              d.positions.middle > 0
-                                ? "font-bold text-[#18181B]"
-                                : "text-[#D4D4D8]"
-                            }
-                          >
-                            {d.positions.middle}
-                          </span>
-                        </td>
-                        <td className="px-3 py-3 text-center font-mono text-xs">
-                          <span
-                            className={
-                              d.positions.end > 0
-                                ? "font-bold text-[#B45309]"
-                                : "text-[#D4D4D8]"
-                            }
-                          >
-                            {d.positions.end}
-                          </span>
-                        </td>
-                      </tr>
+                        </div>
+                        {tidx < p.tokens.length - 1 && (
+                          <ArrowRight className="h-3 w-3 text-[#D4D4D8]" />
+                        )}
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       </main>
     </div>
   );

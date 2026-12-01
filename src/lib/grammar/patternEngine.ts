@@ -151,3 +151,36 @@ export function computeDimensionDistributions(
     }))
     .sort((a, b) => b.count - a.count);
 }
+
+export interface FormulaPattern {
+  formula: string;
+  count: number;
+  percentage: number;
+  examples: string[];
+}
+
+export function extractTopFormulas(
+  profiles: SentencePatternProfile[]
+): FormulaPattern[] {
+  const map = new Map<string, { count: number; examples: string[] }>();
+  const total = profiles.length || 1;
+
+  for (const p of profiles) {
+    if (!p.formulaLabel) continue;
+    const existing = map.get(p.formulaLabel) || { count: 0, examples: [] };
+    existing.count += 1;
+    if (existing.examples.length < 3 && !existing.examples.includes(p.sentence)) {
+      existing.examples.push(p.sentence);
+    }
+    map.set(p.formulaLabel, existing);
+  }
+
+  return Array.from(map.entries())
+    .map(([formula, data]) => ({
+      formula,
+      count: data.count,
+      percentage: Math.round((data.count / total) * 100),
+      examples: data.examples,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
