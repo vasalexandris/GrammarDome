@@ -723,7 +723,9 @@
           "equivalent": "want / wish / will",
           "structuralNote": "Όπως το ελληνικό «θέλω» γέννησε το μελλοντικό «θα», έτσι και το αγγλικό ρήμα βούλησης «will» μετατράπηκε στον δείκτη του μέλλοντα."
         }
-      ]
+      ],
+      "semanticDimension": "modality",
+      "semanticSubcategory": "Βούληση & Πρόθεση"
     }
   },
   "forms": {

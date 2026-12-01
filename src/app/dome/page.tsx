@@ -9,7 +9,12 @@ import {
   analyzeGreekSentence,
   analyzeGreekSentenceAsync,
 } from "@/lib/grammar/greekAnalyzer";
-import { SentenceAnalysis, WordAnalysis } from "@/lib/grammar/types";
+import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
+import {
+  SemanticDimension,
+  SentenceAnalysis,
+  WordAnalysis,
+} from "@/lib/grammar/types";
 
 const EXAMPLE_SENTENCES = [
   "Χθές πήγα μια βόλτα",
@@ -33,6 +38,9 @@ function DomeWorkspace() {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [activeDimension, setActiveDimension] = useState<SemanticDimension | null>(
+    null
+  );
 
   const runAnalysis = useCallback(async (textToAnalyze: string) => {
     const trimmed = textToAnalyze.trim();
@@ -213,10 +221,67 @@ function DomeWorkspace() {
               </div>
             </div>
 
+            {/* Conceptual Dimensions Axis Strip */}
+            {(() => {
+              const presentDims = Array.from(
+                new Set(
+                  analysis.tokens
+                    .map((t) => t.semanticDimension)
+                    .filter((d): d is SemanticDimension => Boolean(d))
+                )
+              );
+              if (presentDims.length === 0) return null;
+              return (
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                    Εννοιολογικοί Άξονες:
+                  </span>
+                  {presentDims.map((dim) => {
+                    const meta = SEMANTIC_DIMENSIONS[dim];
+                    const isActive = activeDimension === dim;
+                    return (
+                      <button
+                        key={dim}
+                        type="button"
+                        onClick={() =>
+                          setActiveDimension(isActive ? null : dim)
+                        }
+                        className={`rounded-full border px-3 py-0.5 font-mono text-[11px] font-medium transition-all ${
+                          isActive
+                            ? `${meta.badgeClass} ring-2 ${meta.ringClass}`
+                            : `${meta.badgeClass} opacity-85 hover:opacity-100`
+                        }`}
+                      >
+                        {meta.shortLabel}
+                      </button>
+                    );
+                  })}
+                  {activeDimension && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveDimension(null)}
+                      className="text-[11px] text-[#71717A] underline hover:text-[#18181B]"
+                    >
+                      Επαναφορά
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
+
             <div className="mt-4 flex flex-wrap gap-3">
               {analysis.tokens.map((token) => {
                 const isSelected = token.id === selectedTokenId;
                 const isPunct = token.pos === "punctuation";
+                const dimMeta = token.semanticDimension
+                  ? SEMANTIC_DIMENSIONS[token.semanticDimension]
+                  : null;
+                const isDimHighlighted =
+                  activeDimension !== null &&
+                  token.semanticDimension === activeDimension;
+                const isDimDimmed =
+                  activeDimension !== null &&
+                  token.semanticDimension !== activeDimension;
 
                 return (
                   <button
@@ -227,12 +292,14 @@ function DomeWorkspace() {
                       setSelectedTokenId(isSelected ? null : token.id)
                     }
                     className={`group relative flex flex-col items-start rounded-2xl border px-4 py-3 text-left transition-all ${
-                      isPunct ? "min-w-[3.5rem] items-center justify-center" : "min-w-[8.5rem]"
+                      isPunct ? "min-w-[3.5rem] items-center justify-center" : "min-w-[9rem]"
                     } ${
-                      isSelected
-                        ? "border-[#0F766E] bg-[#F0FDFA] shadow-sm ring-2 ring-[#0F766E]/20"
-                        : "border-[#E5E0D8] bg-white hover:border-[#0F766E]/60 hover:shadow-sm"
-                    }`}
+                      isDimHighlighted && dimMeta
+                        ? `bg-white ring-2 ${dimMeta.ringClass} shadow-sm`
+                        : isSelected
+                          ? "border-[#0F766E] bg-[#F0FDFA] shadow-sm ring-2 ring-[#0F766E]/20"
+                          : "border-[#E5E0D8] bg-white hover:border-[#0F766E]/60 hover:shadow-sm"
+                    } ${isDimDimmed ? "opacity-45" : ""}`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="font-serif text-2xl font-semibold text-[#18181B]">
@@ -257,8 +324,16 @@ function DomeWorkspace() {
                       {token.posLabel}
                     </span>
 
+                    {!isPunct && dimMeta && (
+                      <span
+                        className={`mt-1.5 inline-flex rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${dimMeta.badgeClass}`}
+                      >
+                        {dimMeta.shortLabel}
+                      </span>
+                    )}
+
                     {!isPunct && (
-                      <span className="mt-0.5 font-mono text-[10px] text-[#71717A]">
+                      <span className="mt-1 font-mono text-[10px] text-[#71717A]">
                         ρίζα: {token.root}
                       </span>
                     )}

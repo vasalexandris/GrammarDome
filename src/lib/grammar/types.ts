@@ -1,5 +1,15 @@
 export type LanguageCode = "el" | "en";
 
+export type SemanticDimension =
+  | "time"
+  | "space"
+  | "determination"
+  | "manner"
+  | "quantity"
+  | "modality"
+  | "nature"
+  | "structure";
+
 export type PartOfSpeech =
   | "noun"
   | "verb"
@@ -103,6 +113,8 @@ export interface WordAnalysis {
   language: LanguageCode;
   pos: PartOfSpeech;
   posLabel: string;
+  semanticDimension?: SemanticDimension;
+  semanticSubcategory?: string;
   lemma: string;
   root: string;
   etymology?: string;

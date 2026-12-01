@@ -1,6 +1,70 @@
 import { GREEK_LEXICON, LexiconEntry } from "./greekLexicon";
 import { lookupInShardedLexicon } from "./shardedLexicon";
-import { SentenceAnalysis, WordAnalysis } from "./types";
+import { SemanticDimension, SentenceAnalysis, WordAnalysis } from "./types";
+
+const SEMANTIC_MAP: Record<
+  string,
+  { dimension: SemanticDimension; subcategory: string }
+> = {
+  // ΧΡΟΝΟΣ
+  χθες: { dimension: "time", subcategory: "Παρελθοντικός Δείκτης" },
+  σημερα: { dimension: "time", subcategory: "Παροντικός Δείκτης" },
+  αυριο: { dimension: "time", subcategory: "Μελλοντικός Δείκτης" },
+  τωρα: { dimension: "time", subcategory: "Άμεσο Παρόν" },
+  παντα: { dimension: "time", subcategory: "Καθολική Συχνότητα" },
+  ποτε: { dimension: "time", subcategory: "Μηδενική Συχνότητα" },
+  θα: { dimension: "time", subcategory: "Δείκτης Μέλλοντα / Δυνητικό" },
+
+  // ΧΩΡΟΣ & ΚΙΝΗΣΗ
+  πηγα: { dimension: "space", subcategory: "Κίνηση & Μετατόπιση" },
+  βγαινω: { dimension: "space", subcategory: "Κίνηση προς τα Έξω" },
+  εξω: { dimension: "space", subcategory: "Εξωτερικός Χώρος" },
+  μεσα: { dimension: "space", subcategory: "Εσωτερικός Χώρος" },
+  εδω: { dimension: "space", subcategory: "Εγγύς Χώρος" },
+  εκει: { dimension: "space", subcategory: "Απώτερος Χώρος" },
+  σε: { dimension: "space", subcategory: "Τοπική / Κατευθυντική Σχέση" },
+  στο: { dimension: "space", subcategory: "Κατεύθυνση / Τόπος (Ουδ.)" },
+  στη: { dimension: "space", subcategory: "Κατεύθυνση / Τόπος (Θηλ.)" },
+  στον: { dimension: "space", subcategory: "Κατεύθυνση / Τόπος (Αρσ.)" },
+  απο: { dimension: "space", subcategory: "Αφετηρία Χώρου / Χρόνου" },
+
+  // ΠΡΟΣΔΙΟΡΙΣΜΟΣ & ΤΑΥΤΟΤΗΤΑ
+  ο: { dimension: "determination", subcategory: "Οριστικός Πόλος (Γνωστό)" },
+  η: { dimension: "determination", subcategory: "Οριστικός Πόλος (Γνωστό)" },
+  το: { dimension: "determination", subcategory: "Οριστικός Πόλος (Γνωστό)" },
+  μια: { dimension: "determination", subcategory: "Αόριστος Πόλος (Νέο/Ανοιχτό)" },
+  ενα: { dimension: "determination", subcategory: "Αόριστος Πόλος (Νέο/Ανοιχτό)" },
+  μου: { dimension: "determination", subcategory: "Πρόσωπο & Κτήση" },
+  φιλος: { dimension: "determination", subcategory: "Πρόσωπο & Κοινωνική Σχέση" },
+
+  // ΤΡΟΠΟΣ, ΔΡΑΣΗ & ΙΔΙΟΤΗΤΑ
+  βολτα: { dimension: "manner", subcategory: "Δράση & Γεγονός (Ρημ. Ουσ.)" },
+  εγραψε: { dimension: "manner", subcategory: "Δημιουργία & Καταγραφή" },
+  γραμμα: { dimension: "manner", subcategory: "Αντικείμενο / Πληροφορία" },
+  καλος: { dimension: "manner", subcategory: "Αξιολόγηση & Ποιότητα" },
+  δυνατα: { dimension: "manner", subcategory: "Ένταση & Τρόπος" },
+  με: { dimension: "manner", subcategory: "Συνοδεία & Μέσο" },
+  γλωσσα: { dimension: "manner", subcategory: "Επικοινωνία & Σύστημα" },
+
+  // ΠΟΣΟΤΗΤΑ & ΜΕΓΕΘΟΣ
+  μεγαλο: { dimension: "quantity", subcategory: "Διάσταση & Μέγεθος" },
+  πολυ: { dimension: "quantity", subcategory: "Υψηλός Βαθμός" },
+  λιγο: { dimension: "quantity", subcategory: "Χαμηλός Βαθμός" },
+
+  // ΤΡΟΠΙΚΟΤΗΤΑ, ΛΟΓΙΚΗ & ΝΟΗΣΗ
+  να: { dimension: "modality", subcategory: "Υποτακτική / Βούληση" },
+  δεν: { dimension: "modality", subcategory: "Άρνηση Οριστικής" },
+  αν: { dimension: "modality", subcategory: "Υποθετική Προϋπόθεση" },
+  και: { dimension: "modality", subcategory: "Συμπλεκτική Λογική" },
+  κι: { dimension: "modality", subcategory: "Συμπλεκτική Λογική" },
+  για: { dimension: "modality", subcategory: "Σκοπός & Αιτία" },
+
+  // ΦΥΣΗ & ΥΠΑΡΞΗ
+  ειναι: { dimension: "nature", subcategory: "Ύπαρξη & Ταυτότητα" },
+  ζωντανος: { dimension: "nature", subcategory: "Έμβια Κατάσταση" },
+  οργανισμος: { dimension: "nature", subcategory: "Έμβιο Σύστημα" },
+  βρεχει: { dimension: "nature", subcategory: "Φυσικό Φαινόμενο" },
+};
 
 /**
  * Strips Greek diacritics and lowercases for canonical lexicon lookup.
@@ -455,12 +519,15 @@ export function analyzeGreekSentence(sentence: string): SentenceAnalysis {
         })),
       }));
 
+      const sem = SEMANTIC_MAP[canonicalKey];
       return {
         ...curated,
         id: `tok-${index}-${normalized}`,
         index,
         surface,
         normalized,
+        semanticDimension: curated.semanticDimension || sem?.dimension,
+        semanticSubcategory: curated.semanticSubcategory || sem?.subcategory,
         paradigms: markedParadigms,
         source: "curated",
       };
@@ -468,6 +535,7 @@ export function analyzeGreekSentence(sentence: string): SentenceAnalysis {
 
     const closed = CLOSED_CLASS[canonicalKey];
     if (closed) {
+      const sem = SEMANTIC_MAP[canonicalKey];
       return {
         id: `tok-${index}-${normalized}`,
         index,
@@ -476,6 +544,8 @@ export function analyzeGreekSentence(sentence: string): SentenceAnalysis {
         language: "el",
         pos: closed.pos || "particle",
         posLabel: closed.posLabel || "Άκλιτο στοιχείο",
+        semanticDimension: closed.semanticDimension || sem?.dimension,
+        semanticSubcategory: closed.semanticSubcategory || sem?.subcategory,
         lemma: closed.lemma || surface,
         root: closed.root || surface,
         etymology: closed.etymology,

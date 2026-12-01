@@ -10,6 +10,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
+import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
 import { WordAnalysis } from "@/lib/grammar/types";
 import { UniversalGrammarTable } from "./UniversalGrammarTable";
 
@@ -63,12 +64,24 @@ export function ConceptualSpacePanel({ word, onClose }: ConceptualSpacePanelProp
       <div className="border-b border-[#E5E0D8] bg-[#FAF8F5]/70 px-6 py-5 rounded-t-2xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span
                 className={`inline-flex items-center rounded-full border px-3 py-0.5 font-mono text-xs font-medium ${badgeStyle}`}
               >
                 {word.posLabel}
               </span>
+              {word.semanticDimension && (
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 font-mono text-xs font-medium ${
+                    SEMANTIC_DIMENSIONS[word.semanticDimension].badgeClass
+                  }`}
+                >
+                  <span>{SEMANTIC_DIMENSIONS[word.semanticDimension].label}</span>
+                  {word.semanticSubcategory && (
+                    <span className="opacity-75">· {word.semanticSubcategory}</span>
+                  )}
+                </span>
+              )}
               {word.source === "morphological-engine" && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#E5E0D8] bg-white px-2.5 py-0.5 font-mono text-[11px] text-[#71717A]">
                   <Sparkles className="h-3 w-3 text-[#B45309]" />
