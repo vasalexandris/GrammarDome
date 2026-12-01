@@ -7,6 +7,7 @@ import {
   BarChart3,
   BookOpen,
   ChevronRight,
+  Download,
   Globe2,
   Sparkles,
   Tag,
@@ -39,6 +40,25 @@ export function ConceptualSpacePanel({ word, onClose }: ConceptualSpacePanelProp
 
   const badgeStyle =
     POS_COLOR_MAP[word.pos] || "bg-[#F4F4F5] text-[#3F3F46] border-[#E4E4E7]";
+
+  const handleDownloadWordJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      type: "word-analysis",
+      word,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `grammardome-word-${word.normalized || "token"}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <section
@@ -80,16 +100,29 @@ export function ConceptualSpacePanel({ word, onClose }: ConceptualSpacePanelProp
             </p>
           </div>
 
-          {onClose && (
+          <div className="flex items-center gap-2">
             <button
+              id="download-word-json-btn"
               type="button"
-              onClick={onClose}
-              aria-label="Κλείσιμο ανάλυσης λέξης"
-              className="rounded-full border border-[#E5E0D8] bg-white p-2 text-[#52525B] transition-colors hover:border-[#18181B] hover:text-[#18181B]"
+              onClick={handleDownloadWordJson}
+              title="Λήψη ανάλυσης λέξης σε μορφή JSON"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D0C6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
             >
-              <X className="h-4 w-4" />
+              <Download className="h-3.5 w-3.5" />
+              <span>Λήψη JSON</span>
             </button>
-          )}
+
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Κλείσιμο ανάλυσης λέξης"
+                className="rounded-full border border-[#E5E0D8] bg-white p-2 text-[#52525B] transition-colors hover:border-[#18181B] hover:text-[#18181B]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Root, Etymology & Current Grammatical Coordinates */}

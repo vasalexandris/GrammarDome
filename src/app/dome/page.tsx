@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowDown, ChevronDown, Info, Search, Sparkles } from "lucide-react";
+import { ArrowDown, ChevronDown, Download, Info, Search, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ConceptualSpacePanel } from "@/components/ConceptualSpacePanel";
 import { analyzeGreekSentence } from "@/lib/grammar/greekAnalyzer";
@@ -82,6 +82,26 @@ function DomeWorkspace() {
 
   const selectedToken =
     analysis?.tokens.find((t) => t.id === selectedTokenId) || null;
+
+  const handleDownloadSentenceJson = () => {
+    if (!analysis) return;
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      type: "sentence-analysis",
+      analysis,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "grammardome-sentence.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -166,16 +186,28 @@ function DomeWorkspace() {
         {/* Word Chunks Strip */}
         {analysis && (
           <div className="mt-10">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs uppercase tracking-wider text-[#71717A]">
                   Δομικά Στοιχεία Πρότασης ({analysis.tokens.length} chunks)
                 </span>
               </div>
-              <span className="flex items-center gap-1 text-xs text-[#71717A]">
-                <ArrowDown className="h-3.5 w-3.5 text-[#0F766E]" />
-                Πάτησε σε οποιαδήποτε λέξη για να ξεδιπλωθεί ο εννοιολογικός της χώρος
-              </span>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="flex items-center gap-1 text-xs text-[#71717A]">
+                  <ArrowDown className="h-3.5 w-3.5 text-[#0F766E]" />
+                  Πάτησε σε οποιαδήποτε λέξη για να ξεδιπλωθεί ο εννοιολογικός της χώρος
+                </span>
+                <button
+                  id="download-sentence-json-btn"
+                  type="button"
+                  onClick={handleDownloadSentenceJson}
+                  title="Λήψη πλήρους ανάλυσης πρότασης σε JSON"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D6D0C6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#18181B] transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>JSON Πρότασης</span>
+                </button>
+              </div>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-3">
