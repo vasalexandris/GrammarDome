@@ -10,30 +10,49 @@ import {
   analyzeGreekSentence,
   analyzeGreekSentenceAsync,
 } from "@/lib/grammar/greekAnalyzer";
+import { analyzeEnglishSentence } from "@/lib/grammar/englishAnalyzer";
 import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
 import {
+  LanguageCode,
   SemanticDimension,
   SentenceAnalysis,
   WordAnalysis,
 } from "@/lib/grammar/types";
 
-const EXAMPLE_SENTENCES = [
+const EXAMPLE_SENTENCES_EL = [
   "Χθές πήγα μια βόλτα",
   "Ο καλός φίλος μου έγραψε ένα μεγάλο γράμμα",
   "Η γλώσσα είναι ζωντανός οργανισμός",
   "Αν και έβρεχε δυνατά, βγήκαμε έξω",
 ];
 
+const EXAMPLE_SENTENCES_EN = [
+  "Yesterday I went for a walk",
+  "Today I want to go out",
+  "My good friend wrote a long letter",
+  "Language is a living organism",
+];
+
 function DomeWorkspace() {
   const searchParams = useSearchParams();
-  const initialQuery = searchParams.get("q") || EXAMPLE_SENTENCES[0];
+  const initialLang: LanguageCode =
+    searchParams.get("lang") === "en" ? "en" : "el";
+  const initialQuery =
+    searchParams.get("q") ||
+    (initialLang === "en" ? EXAMPLE_SENTENCES_EN[0] : EXAMPLE_SENTENCES_EL[0]);
 
+  const [language, setLanguage] = useState<LanguageCode>(initialLang);
   const [sentence, setSentence] = useState(initialQuery);
   const [analysis, setAnalysis] = useState<SentenceAnalysis | null>(() =>
-    analyzeGreekSentence(initialQuery)
+    initialLang === "en"
+      ? analyzeEnglishSentence(initialQuery)
+      : analyzeGreekSentence(initialQuery)
   );
   const [selectedTokenId, setSelectedTokenId] = useState<string | null>(() => {
-    const initial = analyzeGreekSentence(initialQuery);
+    const initial =
+      initialLang === "en"
+        ? analyzeEnglishSentence(initialQuery)
+        : analyzeGreekSentence(initialQuery);
     const firstWord = initial.tokens.find((t) => t.pos !== "punctuation");
     return firstWord ? firstWord.id : null;
   });
@@ -43,44 +62,60 @@ function DomeWorkspace() {
     null
   );
 
-  const runAnalysis = useCallback(async (textToAnalyze: string) => {
-    const trimmed = textToAnalyze.trim();
-    if (!trimmed) return;
+  const runAnalysis = useCallback(
+    async (textToAnalyze: string, langOverride?: LanguageCode) => {
+      const trimmed = textToAnalyze.trim();
+      if (!trimmed) return;
+      const targetLang = langOverride || language;
 
-    setIsLoading(true);
-    setError(null);
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL;
-      let data: SentenceAnalysis;
+      try {
+        const apiBase = process.env.NEXT_PUBLIC_API_URL;
+        let data: SentenceAnalysis;
 
-      if (apiBase) {
-        const res = await fetch(`${apiBase}/analyze`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sentence: trimmed, language: "el" }),
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          setError(json.error || "Σφάλμα κατά την ανάλυση.");
-          return;
+        if (targetLang === "en") {
+          data = analyzeEnglishSentence(trimmed);
+        } else if (apiBase) {
+          const res = await fetch(`${apiBase}/analyze`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ sentence: trimmed, language: "el" }),
+          });
+          const json = await res.json();
+          if (!res.ok) {
+            setError(json.error || "Σφάλμα κατά την ανάλυση.");
+            return;
+          }
+          data = json;
+        } else {
+          data = await analyzeGreekSentenceAsync(trimmed);
         }
-        data = json;
-      } else {
-        data = await analyzeGreekSentenceAsync(trimmed);
-      }
 
-      setAnalysis(data);
-      const firstWord = (data.tokens as WordAnalysis[]).find(
-        (t) => t.pos !== "punctuation"
-      );
-      setSelectedTokenId(firstWord ? firstWord.id : null);
-    } catch {
-      setError("Αδυναμία επικοινωνίας με τη γλωσσολογική μηχανή.");
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+        setAnalysis(data);
+        const firstWord = (data.tokens as WordAnalysis[]).find(
+          (t) => t.pos !== "punctuation"
+        );
+        setSelectedTokenId(firstWord ? firstWord.id : null);
+      } catch {
+        setError("Αδυναμία επικοινωνίας με τη γλωσσολογική μηχανή.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [language]
+  );
+
+  const handleLanguageSwitch = (nextLang: LanguageCode) => {
+    if (nextLang === language) return;
+    setLanguage(nextLang);
+    setActiveDimension(null);
+    const nextExample =
+      nextLang === "en" ? EXAMPLE_SENTENCES_EN[0] : EXAMPLE_SENTENCES_EL[0];
+    setSentence(nextExample);
+    runAnalysis(nextExample, nextLang);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,6 +126,9 @@ function DomeWorkspace() {
     setSentence(example);
     runAnalysis(example);
   };
+
+  const activeExamples =
+    language === "en" ? EXAMPLE_SENTENCES_EN : EXAMPLE_SENTENCES_EL;
 
   const selectedToken =
     analysis?.tokens.find((t) => t.id === selectedTokenId) || null;
@@ -131,16 +169,31 @@ function DomeWorkspace() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-[#E5E0D8] bg-white p-1 text-xs">
-            <span className="rounded-full bg-[#0F766E] px-3 py-1 font-medium text-white">
-              Ελληνικά (EL)
-            </span>
-            <span
-              title="Η αγγλική γλώσσα προστίθεται στη Φάση 2"
-              className="cursor-not-allowed rounded-full px-3 py-1 text-[#A1A1AA]"
+          <div className="flex items-center gap-1 rounded-full border border-[#E5E0D8] bg-white p-1 text-xs">
+            <button
+              id="lang-el-btn"
+              type="button"
+              onClick={() => handleLanguageSwitch("el")}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-all ${
+                language === "el"
+                  ? "bg-[#0F766E] text-white"
+                  : "text-[#52525B] hover:text-[#18181B]"
+              }`}
             >
-              English (Σύντομα)
-            </span>
+              Ελληνικά (EL)
+            </button>
+            <button
+              id="lang-en-btn"
+              type="button"
+              onClick={() => handleLanguageSwitch("en")}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-all ${
+                language === "en"
+                  ? "bg-[#0F766E] text-white"
+                  : "text-[#52525B] hover:text-[#18181B]"
+              }`}
+            >
+              English (EN)
+            </button>
           </div>
         </div>
 
@@ -154,7 +207,11 @@ function DomeWorkspace() {
                 type="text"
                 value={sentence}
                 onChange={(e) => setSentence(e.target.value)}
-                placeholder="Γράψτε μια ελληνική πρόταση, π.χ. Χθές πήγα μια βόλτα..."
+                placeholder={
+                  language === "en"
+                    ? "Write an English sentence, e.g. Yesterday I went for a walk..."
+                    : "Γράψτε μια ελληνική πρόταση, π.χ. Χθές πήγα μια βόλτα..."
+                }
                 className="w-full bg-transparent py-2 font-serif text-xl text-[#18181B] placeholder:text-[#A1A1AA] focus:outline-none"
               />
             </div>
@@ -172,7 +229,7 @@ function DomeWorkspace() {
           {/* Curated Examples */}
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
             <span className="text-[#71717A]">Παραδείγματα:</span>
-            {EXAMPLE_SENTENCES.map((ex) => (
+            {activeExamples.map((ex) => (
               <button
                 key={ex}
                 type="button"

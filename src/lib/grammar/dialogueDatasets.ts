@@ -1,6 +1,7 @@
 export interface CorpusDataset {
   id: string;
   name: string;
+  language: "el" | "en";
   description: string;
   sentences: string[];
 }
@@ -9,6 +10,7 @@ export const CORPUS_DATASETS: CorpusDataset[] = [
   {
     id: "core",
     name: "Βασικό Corpus (6)",
+    language: "el",
     description: "Οι βασικές ενδεικτικές προτάσεις του GrammarDome.",
     sentences: [
       "Χθές πήγα μια βόλτα",
@@ -22,6 +24,7 @@ export const CORPUS_DATASETS: CorpusDataset[] = [
   {
     id: "dialogues",
     name: "Καθημερινοί Διάλογοι (20)",
+    language: "el",
     description: "Ρεαλιστικές ατάκες ελληνικών διαλόγων (προτάσεις, ερωτήσεις, αρνήσεις, σχέδια).",
     sentences: [
       "Σήμερα θέλω να βγω έξω",
@@ -49,6 +52,7 @@ export const CORPUS_DATASETS: CorpusDataset[] = [
   {
     id: "reasoning",
     name: "Αιτιολογήσεις & Υποθέσεις (12)",
+    language: "el",
     description: "Προτάσεις με λογικούς συνδέσμους (αν, γιατί, επειδή, αλλά, όταν).",
     sentences: [
       "Αν και έβρεχε δυνατά, βγήκαμε έξω",
@@ -63,6 +67,26 @@ export const CORPUS_DATASETS: CorpusDataset[] = [
       "Αν βγεις έξω, πάρε ομπρέλα",
       "Δεν κατάλαβα γιατί έφυγε τόσο γρήγορα",
       "Όσο διαβάζεις, τόσο περισσότερα ανακαλύπτεις",
+    ],
+  },
+  {
+    id: "en-dialogues",
+    name: "English Dialogues (12)",
+    language: "en",
+    description: "Comparable English dialogue & reasoning sentences for cross-linguistic pattern discovery.",
+    sentences: [
+      "Yesterday I went for a walk",
+      "Today I want to go out",
+      "My good friend wrote a long letter",
+      "Language is a living organism",
+      "Although it was raining heavily, we went out",
+      "I tried but I didn't manage",
+      "Tomorrow we will go to the park",
+      "I waited but my friend never came",
+      "I am very happy today",
+      "When you walk inside, you will see my idea",
+      "I cannot work now because I am tired",
+      "He wants to write a good letter later",
     ],
   },
 ];

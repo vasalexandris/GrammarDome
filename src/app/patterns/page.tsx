@@ -27,6 +27,7 @@ import {
   analyzeGreekSentence,
   analyzeGreekSentenceAsync,
 } from "@/lib/grammar/greekAnalyzer";
+import { analyzeEnglishSentence } from "@/lib/grammar/englishAnalyzer";
 import {
   buildSentencePatternProfile,
   computeDimensionDistributions,
@@ -35,6 +36,14 @@ import {
   extractTopFormulas,
 } from "@/lib/grammar/patternEngine";
 import { SentenceAnalysis } from "@/lib/grammar/types";
+
+async function analyzeAutoLanguage(text: string): Promise<SentenceAnalysis> {
+  const hasGreek = /[\u0370-\u03FF\u1F00-\u1FFF]/.test(text);
+  if (hasGreek) {
+    return analyzeGreekSentenceAsync(text);
+  }
+  return analyzeEnglishSentence(text);
+}
 
 export default function PatternsPage() {
   const [activeDatasetId, setActiveDatasetId] = useState<string>("core");
@@ -53,7 +62,7 @@ export default function PatternsPage() {
     setActiveDatasetId(datasetId);
     try {
       const enriched = await Promise.all(
-        sentences.map((s) => analyzeGreekSentenceAsync(s))
+        sentences.map((s) => analyzeAutoLanguage(s))
       );
       setAnalyses(enriched);
     } finally {
@@ -117,7 +126,7 @@ export default function PatternsPage() {
     if (!trimmed) return;
     setIsProcessing(true);
     try {
-      const result = await analyzeGreekSentenceAsync(trimmed);
+      const result = await analyzeAutoLanguage(trimmed);
       setAnalyses((prev) => [result, ...prev]);
       setNewSentence("");
       setActiveDatasetId("custom");
@@ -613,7 +622,9 @@ export default function PatternsPage() {
 
                   <div className="flex items-center gap-2">
                     <Link
-                      href={`/dome?q=${encodeURIComponent(p.sentence)}`}
+                      href={`/dome?q=${encodeURIComponent(p.sentence)}${
+                        analyses[idx]?.language === "en" ? "&lang=en" : ""
+                      }`}
                       className="inline-flex items-center gap-1 rounded-full border border-[#E5E0D8] bg-[#FAF8F5] px-3 py-1 text-xs font-medium text-[#0F766E] hover:border-[#0F766E]"
                     >
                       <span>Ανάλυση</span>
