@@ -8,6 +8,7 @@ interface LexiconShard {
 
 const GREEK_LETTERS = new Set("αβγδεζηθικλμνξοπρστυφχψω".split(""));
 const shardCache = new Map<string, LexiconShard | null>();
+const inFlightCache = new Map<string, Promise<LexiconShard | null>>();
 
 function getShardKey(normalized: string): string {
   const chars: string[] = [];
@@ -31,22 +32,35 @@ async function loadShard(key: string): Promise<LexiconShard | null> {
     return null;
   }
 
+  const existingFlight = inFlightCache.get(key);
+  if (existingFlight) {
+    return existingFlight;
+  }
+
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
   const url = `${basePath}/lexicon/${encodeURIComponent(key)}.json`;
 
-  try {
-    const res = await fetch(url, { cache: "force-cache" });
-    if (!res.ok) {
-      shardCache.set(key, null);
+  const promise = (async (): Promise<LexiconShard | null> => {
+    try {
+      const res = await fetch(url, { cache: "force-cache" });
+      if (!res.ok) {
+        if (res.status === 404) {
+          shardCache.set(key, null);
+        }
+        return null;
+      }
+      const data = (await res.json()) as LexiconShard;
+      shardCache.set(key, data);
+      return data;
+    } catch {
       return null;
+    } finally {
+      inFlightCache.delete(key);
     }
-    const data = (await res.json()) as LexiconShard;
-    shardCache.set(key, data);
-    return data;
-  } catch {
-    shardCache.set(key, null);
-    return null;
-  }
+  })();
+
+  inFlightCache.set(key, promise);
+  return promise;
 }
 
 export async function lookupInShardedLexicon(
