@@ -38,8 +38,83 @@ def get_shard_key(normalized: str) -> str:
     return "".join(chars)
 
 
+SEMANTIC_RULES = [
+    ("time", "Χρονική Διάσταση", (
+        "time", "hour", "day", "night", "year", "month", "week", "minute", "second",
+        "yesterday", "today", "tomorrow", "wait", "begin", "start", "finish", "end",
+        "continue", "always", "never", "early", "late", "old", "ancient", "modern",
+        "fast", "slow", "quick", "duration", "period", "season", "moment", "soon",
+    )),
+    ("space", "Χώρος & Κίνηση", (
+        "go", "come", "walk", "run", "move", "enter", "exit", "leave", "arrive",
+        "fall", "rise", "place", "room", "city", "street", "road", "house", "park",
+        "sea", "mountain", "here", "there", "inside", "outside", "near", "far",
+        "direction", "toward", "travel", "fly", "swim", "return", "visit",
+    )),
+    ("modality", "Βούληση, Νόηση & Τροπικότητα", (
+        "want", "wish", "think", "know", "understand", "believe", "hope", "try",
+        "attempt", "endeavor", "succeed", "manage", "achieve", "fail", "must",
+        "should", "can", "possible", "certain", "true", "false", "reason", "cause",
+        "doubt", "idea", "mind", "learn", "remember", "forget", "decide", "prefer",
+    )),
+    ("quantity", "Ποσότητα & Μέτρο", (
+        "big", "large", "small", "little", "tall", "short", "long", "wide", "narrow",
+        "deep", "much", "many", "few", "whole", "half", "number", "count", "measure",
+        "size", "degree", "double", "first", "second", "third", "hundred", "thousand",
+    )),
+    ("nature", "Φύση & Ύπαρξη", (
+        "exist", "live", "life", "die", "death", "rain", "snow", "wind", "sun",
+        "moon", "star", "fire", "water", "earth", "tree", "animal", "dog", "bird",
+        "plant", "nature", "weather", "body", "organism", "sea", "sky", "light",
+    )),
+    ("determination", "Πρόσωπο, Ταυτότητα & Σχέση", (
+        "person", "friend", "man", "woman", "child", "mother", "father", "people",
+        "human", "self", "same", "other", "name", "family", "teacher", "student",
+    )),
+    ("manner", "Τρόπος, Δράση & Ιδιότητα", (
+        "good", "bad", "beautiful", "ugly", "strong", "weak", "hard", "soft",
+        "hot", "cold", "color", "red", "blue", "write", "make", "build", "create",
+        "paint", "work", "do", "act", "way", "manner", "style", "voice", "word",
+        "language", "letter", "book", "success", "effort", "speak", "say", "read",
+    )),
+]
+
+POS_FALLBACK_DIM = {
+    "verb": ("manner", "Δράση & Διαδικασία"),
+    "adjective": ("manner", "Ιδιότητα & Ποιότητα"),
+    "adverb": ("manner", "Τρόπος / Περίσταση"),
+    "noun": ("manner", "Οντότητα & Έννοια"),
+    "article": ("determination", "Οριστικότητα & Αναφορά"),
+    "pronoun": ("determination", "Αντωνυμική Αναφορά"),
+    "numeral": ("quantity", "Αριθμητικό Μέτρο"),
+    "preposition": ("space", "Σχεσιακή Σύνδεση"),
+    "conjunction": ("modality", "Λογική Σύνδεση"),
+    "particle": ("modality", "Γραμματική Τροπικότητα"),
+}
+
+
+def infer_semantic(entry: Dict[str, Any]) -> tuple[str, str]:
+    gloss_text = " ".join(
+        s.get("definition", "").lower() for s in entry.get("senses", [])[:2]
+    )
+    words = set(
+        w.strip(".,;:!?()[]\"'") for w in gloss_text.split()
+    )
+    for dim, subcat, keywords in SEMANTIC_RULES:
+        if any(kw in words for kw in keywords):
+            return dim, subcat
+    pos = entry.get("pos", "unknown")
+    return POS_FALLBACK_DIM.get(pos, ("manner", "Εννοιολογική Μονάδα"))
+
+
 def compact_entry(entry: Dict[str, Any]) -> Dict[str, Any]:
-    """Strip repetitive boilerplate strings on Kaikki forms to shrink shard size by ~70%."""
+    """Strip repetitive boilerplate strings on Kaikki forms & attach semanticDimension."""
+    if not entry.get("semanticDimension"):
+        dim, subcat = infer_semantic(entry)
+        entry["semanticDimension"] = dim
+        if not entry.get("semanticSubcategory"):
+            entry["semanticSubcategory"] = subcat
+
     for group in entry.get("paradigms", []):
         for f in group.get("forms", []):
             if isinstance(f.get("meaning"), str) and f["meaning"].startswith("Κλιτός τύπος του "):
