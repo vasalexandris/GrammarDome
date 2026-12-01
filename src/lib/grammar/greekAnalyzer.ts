@@ -61,6 +61,15 @@ const ALIAS_MAP: Record<string, string> = {
   ζωντανο: "ζωντανος",
   οργανισμοι: "οργανισμος",
   οργανισμου: "οργανισμος",
+  βγω: "βγαινω",
+  βγαινω: "βγαινω",
+  βγηκα: "βγαινω",
+  βγηκαμε: "βγαινω",
+  βγες: "βγαινω",
+  εβρεχε: "βρεχει",
+  εβρεξε: "βρεχει",
+  βρεξει: "βρεχει",
+  βρεχω: "βρεχει",
 };
 
 /**
@@ -219,107 +228,177 @@ const CLOSED_CLASS: Record<string, Partial<LexiconEntry>> = {
     currentFeatures: { "Μέρος λόγου": "Πρόθεση + Άρθρο", Γένος: "Αρσενικό", Πτώση: "Αιτιατική" },
     senses: [{ id: "ston-1", definition: "Προς αρσενικό πρόσωπο ή τόπο.", register: "καθημερινό", example: "Πήγα στον φίλο μου." }],
   },
+  σημερα: {
+    pos: "adverb",
+    posLabel: "Χρονικό Επίρρημα",
+    lemma: "σήμερα",
+    root: "σῆμερον / τήμερον (αρχ. τῇδε ἡμέρᾳ)",
+    etymology: "Από το αρχαίο «τήμερον / σήμερον» (αυτή την ημέρα).",
+    currentFormSummary: "Άκλιτο χρονικό επίρρημα (δείκτης παρόντος)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (χρονικό)", Κλίση: "Άκλιτο", Αναφορά: "Η παρούσα ημέρα" },
+    senses: [
+      { id: "simera-1", definition: "Κατά τη διάρκεια της σημερινής ημέρας.", register: "καθημερινό", example: "Σήμερα θα βγω έξω." },
+      { id: "simera-2", definition: "Στη σύγχρονη εποχή, στις μέρες μας (συχνά ως «το σήμερα»).", register: "λόγιο", example: "Οι ανάγκες του σήμερα." },
+    ],
+    synonyms: [{ word: "στις μέρες μας", nuance: "ευρύτερη χρονική αναφορά" }],
+    antonyms: [{ word: "χθες", nuance: "η προηγούμενη ημέρα" }, { word: "αύριο", nuance: "η επόμενη ημέρα" }],
+    crossLinguistic: [{ targetLanguage: "en", languageName: "Αγγλικά", equivalent: "today", structuralNote: "Και το «σήμερα» και το «today» προέρχονται από σύνθεση δείκτη + «ημέρα» (τή-μερον ↔ to-day)." }],
+  },
+  αυριο: {
+    pos: "adverb",
+    posLabel: "Χρονικό Επίρρημα",
+    lemma: "αύριο",
+    root: "αὔριον (αρχ. ελληνική)",
+    currentFormSummary: "Άκλιτο χρονικό επίρρημα (δείκτης μέλλοντος)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (χρονικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "avrio-1", definition: "Την ημέρα που έπεται της σημερινής.", register: "καθημερινό", example: "Αύριο θα πάμε βόλτα." }],
+    antonyms: [{ word: "χθες" }, { word: "σήμερα" }],
+    crossLinguistic: [{ targetLanguage: "en", languageName: "Αγγλικά", equivalent: "tomorrow", structuralNote: "Άκλιτο χρονικό επίρρημα." }],
+  },
+  τωρα: {
+    pos: "adverb",
+    posLabel: "Χρονικό Επίρρημα",
+    lemma: "τώρα",
+    root: "τῇ ὥρᾳ > τώρα",
+    etymology: "Από τη δοτική «τῇ ὥρᾳ» (αυτή την ώρα).",
+    currentFormSummary: "Άκλιτο χρονικό επίρρημα (άμεσο παρόν)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (χρονικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "tora-1", definition: "Αυτή τη στιγμή, στο παρόν.", register: "καθημερινό", example: "Τώρα ξεκινάμε." }],
+    crossLinguistic: [{ targetLanguage: "en", languageName: "Αγγλικά", equivalent: "now", structuralNote: "Άμεσο χρονικό επίρρημα." }],
+  },
+  εξω: {
+    pos: "adverb",
+    posLabel: "Τοπικό Επίρρημα",
+    lemma: "έξω",
+    root: "ἔξω (αρχ. ἐξ = εκτός)",
+    etymology: "Από το αρχαίο «ἔξω» (από την πρόθεση ἐξ/ἐκ).",
+    currentFormSummary: "Άκλιτο τοπικό επίρρημα (κατεύθυνση ή στάση εκτός)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (τοπικό)", Κλίση: "Άκλιτο" },
+    senses: [
+      { id: "ekso-1", definition: "Εκτός κλειστού χώρου, στην ύπαιθρο ή εκτός σπιτιού.", register: "καθημερινό", example: "Σήμερα θα βγω έξω." },
+      { id: "ekso-2", definition: "Μεταφορικά: στο εξωτερικό ή εκτός ορίων/θέματος.", register: "καθημερινό", example: "Αυτό είναι έξω από τα νερά μου." },
+    ],
+    synonyms: [{ word: "εκτός", nuance: "πιο λόγιο" }],
+    antonyms: [{ word: "μέσα", nuance: "εσωτερικός χώρος" }, { word: "εντός", nuance: "λόγιο" }],
+    crossLinguistic: [{ targetLanguage: "en", languageName: "Αγγλικά", equivalent: "out / outside", structuralNote: "Στα Αγγλικά διαχωρίζεται η κατεύθυνση («go out») από τη στάση («stay outside»), ενώ το «έξω» καλύπτει και τα δύο." }],
+  },
+  μεσα: {
+    pos: "adverb",
+    posLabel: "Τοπικό Επίρρημα",
+    lemma: "μέσα",
+    root: "μέσος > μέσα",
+    currentFormSummary: "Άκλιτο τοπικό επίρρημα",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (τοπικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "mesa-1", definition: "Στο εσωτερικό ενός χώρου.", register: "καθημερινό", example: "Μένουμε μέσα σήμερα." }],
+    antonyms: [{ word: "έξω" }],
+  },
+  δυνατα: {
+    pos: "adverb",
+    posLabel: "Τροπικό Επίρρημα",
+    lemma: "δυνατά",
+    root: "δυνα- (αρχ. δύναμαι)",
+    currentFormSummary: "Άκλιτο τροπικό επίρρημα (από τον πληθ. ουδετέρου του επιθέτου «δυνατός»)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (τροπικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "dynata-1", definition: "Με μεγάλη ένταση, ισχύ ή όγκο φωνής.", register: "καθημερινό", example: "Αν και έβρεχε δυνατά, βγήκαμε έξω." }],
+    antonyms: [{ word: "σιγά" }, { word: "απαλά" }],
+  },
+  παντα: {
+    pos: "adverb",
+    posLabel: "Χρονικό Επίρρημα",
+    lemma: "πάντα",
+    root: "πᾶν, πάντα",
+    currentFormSummary: "Άκλιτο χρονικό επίρρημα",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (χρονικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "panta-1", definition: "Σε κάθε περίπτωση, διαρκώς.", register: "καθημερινό", example: "Πάντα μελετάμε τη δομή." }],
+    antonyms: [{ word: "ποτέ" }],
+  },
+  ποτε: {
+    pos: "adverb",
+    posLabel: "Χρονικό Επίρρημα",
+    lemma: "ποτέ",
+    root: "ποτέ (αρχ. ελληνική)",
+    currentFormSummary: "Άκλιτο χρονικό επίρρημα (άρνηση χρόνου)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (χρονικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "pote-1", definition: "Σε καμία χρονική στιγμή.", register: "καθημερινό", example: "Δεν σταματά ποτέ." }],
+    antonyms: [{ word: "πάντα" }],
+  },
+  εδω: {
+    pos: "adverb",
+    posLabel: "Τοπικό Επίρρημα",
+    lemma: "εδώ",
+    root: "ἐδῶ (αρχ. ὧδε)",
+    currentFormSummary: "Άκλιτο τοπικό επίρρημα",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (τοπικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "edo-1", definition: "Στον τόπο όπου βρίσκεται ο ομιλητής.", register: "καθημερινό", example: "Έλα εδώ." }],
+    antonyms: [{ word: "εκεί" }],
+  },
+  εκει: {
+    pos: "adverb",
+    posLabel: "Τοπικό Επίρρημα",
+    lemma: "εκεί",
+    root: "ἐκεῖ (αρχ. ελληνική)",
+    currentFormSummary: "Άκλιτο τοπικό επίρρημα",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (τοπικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "ekei-1", definition: "Σε τόπο μακριά από τον ομιλητή.", register: "καθημερινό", example: "Πήγα εκεί χθες." }],
+    antonyms: [{ word: "εδώ" }],
+  },
+  πολυ: {
+    pos: "adverb",
+    posLabel: "Ποσοτικό Επίρρημα",
+    lemma: "πολύ",
+    root: "πολυ- (αρχ. πολύς)",
+    currentFormSummary: "Άκλιτο ποσοτικό επίρρημα (και ουδ. επιθέτου)",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (ποσοτικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "poly-1", definition: "Σε μεγάλο βαθμό ή ποσότητα.", register: "καθημερινό", example: "Μου άρεσε πολύ." }],
+    antonyms: [{ word: "λίγο" }],
+  },
+  λιγο: {
+    pos: "adverb",
+    posLabel: "Ποσοτικό Επίρρημα",
+    lemma: "λίγο",
+    root: "ὀλίγος > λίγο",
+    currentFormSummary: "Άκλιτο ποσοτικό επίρρημα",
+    currentFeatures: { "Μέρος λόγου": "Επίρρημα (ποσοτικό)", Κλίση: "Άκλιτο" },
+    senses: [{ id: "ligo-1", definition: "Σε μικρό βαθμό ή διάρκεια.", register: "καθημερινό", example: "Περίμενε λίγο." }],
+    antonyms: [{ word: "πολύ" }],
+  },
 };
 
 /**
- * Rule-based morphological fallback for any Greek word not yet in the curated lexicon.
+ * Honest unregistered-word response: never fabricates fake declensions or wrong POS guesses.
  */
-function analyzeWithMorphologicalRules(surface: string, normalized: string, index: number): WordAnalysis {
-  let pos: PartOfSpeech = "noun";
-  let posLabel = "Ουσιαστικό (εκτίμηση μηχανής)";
-  let lemma = surface.toLowerCase();
-  let root = normalized.slice(0, Math.max(2, normalized.length - 2)) + "-";
-  let currentFormSummary = "Μορφολογική ανάλυση βάσει καταληκτικού μοτίβου";
-  const paradigms: WordAnalysis["paradigms"] = [];
-
-  // Verb heuristics
-  if (/(ω|ωμαι|ομαι|ουμε|ετε|ουν|αμε|ατε|αν|ηκα|ηκες|ηκε)$/.test(normalized) && normalized.length > 3) {
-    pos = "verb";
-    posLabel = "Ρήμα (μορφολογική ανάλυση)";
-    const stem = surface.toLowerCase().replace(/(ω|ωμαι|ομαι|ουμε|ετε|ουν|αμε|ατε|αν|ηκα|ηκες|ηκε)$/i, "");
-    root = stem + "-";
-    lemma = stem + "ω";
-    currentFormSummary = "Ρηματικός τύπος · Ενεργητική ή Μέση/Παθητική φωνή";
-    paradigms.push({
-      groupTitle: "Εκτιμώμενη Κλίση Ρήματος (Ενεστώτας)",
-      subtitle: "Αυτόματη παραγωγή από το θέμα «" + stem + "-»",
-      forms: [
-        { id: `dyn-1s-${index}`, form: `${stem}ω`, label: "Ενεστώτας · α' ενικό", meaning: "Α' ενικό πρόσωπο ενεστώτα.", example: `Εγώ ${stem}ω τώρα.`, features: { person: "α'", number: "Ενικός", tense: "Ενεστώτας" } },
-        { id: `dyn-2s-${index}`, form: `${stem}εις`, label: "Ενεστώτας · β' ενικό", meaning: "Β' ενικό πρόσωπο ενεστώτα.", example: `Εσύ ${stem}εις συχνά;`, features: { person: "β'", number: "Ενικός", tense: "Ενεστώτας" } },
-        { id: `dyn-3s-${index}`, form: `${stem}ει`, label: "Ενεστώτας · γ' ενικό", meaning: "Γ' ενικό πρόσωπο ενεστώτα.", example: `Αυτός ${stem}ει καλά.`, features: { person: "γ'", number: "Ενικός", tense: "Ενεστώτας" } },
-        { id: `dyn-1p-${index}`, form: `${stem}ουμε`, label: "Ενεστώτας · α' πληθ.", meaning: "Α' πληθυντικό πρόσωπο.", example: `Εμείς ${stem}ουμε μαζί.`, features: { person: "α'", number: "Πληθυντικός", tense: "Ενεστώτας" } },
-      ],
-    });
-  } else if (/(ως)$/.test(normalized) && normalized.length > 3) {
-    pos = "adverb";
-    posLabel = "Τροπικό Επίρρημα (-ως)";
-    currentFormSummary = "Άκλιτο τροπικό επίρρημα σε -ως";
-  } else if (/(ος|η|ο)$/.test(normalized) && normalized.length > 3) {
-    pos = "noun";
-    posLabel = normalized.endsWith("ος") ? "Ουσιαστικό / Επίθετο (-ος)" : "Ουσιαστικό (-η / -ο)";
-    const stem = surface.toLowerCase().slice(0, -1);
-    root = stem + "-";
-    currentFormSummary = normalized.endsWith("ος")
-      ? "Ονομαστική ενικού (αρσενικό σε -ος)"
-      : "Τύπος ενικού (-η / -ο)";
-    if (normalized.endsWith("ος")) {
-      paradigms.push({
-        groupTitle: "Εκτιμώμενη Κλίση (σε -ος)",
-        forms: [
-          { id: `dyn-n-${index}`, form: `ο ${surface.toLowerCase()}`, label: "Ενικός · Ονομαστική", meaning: "Υποκείμενο πρότασης.", example: `Ο ${surface.toLowerCase()} ξεχωρίζει.`, features: { case: "Ονομαστική", number: "Ενικός" } },
-          { id: `dyn-g-${index}`, form: `του ${stem}ου`, label: "Ενικός · Γενική", meaning: "Κτήση ή προσδιορισμός.", example: `Η αξία του ${stem}ου.`, features: { case: "Γενική", number: "Ενικός" } },
-          { id: `dyn-a-${index}`, form: `τον ${stem}ο`, label: "Ενικός · Αιτιατική", meaning: "Αντικείμενο πρότασης.", example: `Είδα τον ${stem}ο.`, features: { case: "Αιτιατική", number: "Ενικός" } },
-          { id: `dyn-p-${index}`, form: `οι ${stem}οι`, label: "Πληθυντικός · Ονομαστική", meaning: "Πληθυντικός αριθμός.", example: `Οι ${stem}οι είναι εδώ.`, features: { case: "Ονομαστική", number: "Πληθυντικός" } },
-        ],
-      });
-    }
-  } else if (/(α)$/.test(normalized) && normalized.length > 3) {
-    pos = "noun";
-    posLabel = "Θηλυκό Ουσιαστικό (-α) / Επίρρημα (-ά)";
-    const stem = surface.toLowerCase().slice(0, -1);
-    root = stem + "-";
-    currentFormSummary = "Τύπος σε -α (πιθανή ονομαστική/αιτιατική θηλυκού ή πληθ. ουδετέρου)";
-    paradigms.push({
-      groupTitle: "Εκτιμώμενη Κλίση Θηλυκού (σε -α)",
-      forms: [
-        { id: `dyn-f-n-${index}`, form: `η ${surface.toLowerCase()}`, label: "Ενικός · Ονομαστική", meaning: "Υποκείμενο.", example: `Η ${surface.toLowerCase()} είναι σημαντική.`, features: { case: "Ονομαστική", number: "Ενικός" } },
-        { id: `dyn-f-g-${index}`, form: `της ${surface.toLowerCase()}ς`, label: "Ενικός · Γενική", meaning: "Κτήση.", example: `Η εικόνα της ${surface.toLowerCase()}ς.`, features: { case: "Γενική", number: "Ενικός" } },
-        { id: `dyn-f-p-${index}`, form: `οι ${stem}ες`, label: "Πληθυντικός · Ονομαστική", meaning: "Πληθυντικός.", example: `Οι ${stem}ες αυτές.`, features: { case: "Ονομαστική", number: "Πληθυντικός" } },
-      ],
-    });
-  }
-
+function createUnregisteredToken(surface: string, normalized: string, index: number): WordAnalysis {
   return {
     id: `tok-${index}-${normalized}`,
     index,
     surface,
     normalized,
     language: "el",
-    pos,
-    posLabel,
-    lemma,
-    root,
-    currentFormSummary,
+    pos: "unknown",
+    posLabel: "Εκτός Λεξικού",
+    lemma: surface.toLowerCase(),
+    root: "—",
+    currentFormSummary:
+      "Η λέξη δεν υπάρχει ακόμα στο επιμελημένο λεξικό — δεν παράγονται αυθαίρετες κλίσεις.",
     currentFeatures: {
-      "Μέρος λόγου": posLabel,
-      "Εκτιμώμενο θέμα": root,
-      "Πηγή ανάλυσης": "Μορφολογικός αλγόριθμος (Phase 1)",
+      "Κατάσταση": "Αναμένει εισαγωγή από Kaikki / Python NLP",
+      "Κανονικοποιημένη μορφή": normalized,
     },
     senses: [
       {
-        id: `dyn-sense-${index}`,
-        definition: `Η λέξη «${surface}» αναγνωρίστηκε μορφολογικά από τη μηχανή κανόνων. Στη Φάση 2 (Python NLP + Λεξικό) θα εμπλουτιστεί με πλήρη σημασιολογικά λήμματα και στατιστικές σώματος κειμένων.`,
+        id: `unreg-${index}`,
+        definition: `Η λέξη «${surface}» δεν έχει καταχωρηθεί ακόμη στο τοπικό λεξικό. Συνδέστε το Python/FastAPI backend με τη βάση Kaikki (Ελληνικό Βικιλεξικό) για πλήρη, έγκυρη ανάλυση.`,
         register: "καθημερινό",
-        example: `Παράδειγμα χρήσης: «... ${surface} ...»`,
+        example: `«... ${surface} ...»`,
       },
     ],
-    paradigms,
+    paradigms: [],
     synonyms: [],
     antonyms: [],
     collocations: [],
     paradoxes: [],
     crossLinguistic: [],
-    source: "morphological-engine",
+    source: "unregistered",
   };
 }
 
@@ -412,7 +491,7 @@ export function analyzeGreekSentence(sentence: string): SentenceAnalysis {
       };
     }
 
-    return analyzeWithMorphologicalRules(surface, normalized, index);
+    return createUnregisteredToken(surface, normalized, index);
   });
 
   // Generate a brief syntactic note if the sentence matches key patterns

@@ -120,8 +120,8 @@ export interface WordAnalysis {
   collocations: Collocation[];
   paradoxes: LinguisticParadox[];
   crossLinguistic: CrossLinguisticLink[];
-  /** Indicates whether data comes from curated lexicon or rule-based heuristic */
-  source: "curated" | "morphological-engine";
+  /** Indicates whether data comes from curated lexicon, NLP engine, or is not yet registered */
+  source: "curated" | "morphological-engine" | "unregistered";
 }
 
 export interface SentenceAnalysis {
