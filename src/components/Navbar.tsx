@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Compass } from "lucide-react";
 
 interface NavbarProps {
-  active?: "home" | "dome" | "atlas";
+  active?: "home" | "dome" | "atlas" | "patterns";
 }
 
 export function Navbar({ active = "home" }: NavbarProps) {
@@ -27,7 +27,7 @@ export function Navbar({ active = "home" }: NavbarProps) {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-5 text-sm">
+        <nav className="flex flex-wrap items-center gap-5 text-sm">
           <Link
             href="/"
             id="nav-home"
@@ -49,6 +49,17 @@ export function Navbar({ active = "home" }: NavbarProps) {
             }`}
           >
             Άτλας Αξόνων
+          </Link>
+          <Link
+            href="/patterns"
+            id="nav-patterns"
+            className={`transition-colors ${
+              active === "patterns"
+                ? "font-medium text-[#0F766E]"
+                : "text-[#52525B] hover:text-[#18181B]"
+            }`}
+          >
+            Μοτίβα &amp; Αποκρυπτογράφηση
           </Link>
           <Link
             href="/dome"
