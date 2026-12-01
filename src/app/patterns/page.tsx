@@ -30,6 +30,7 @@ import {
 import {
   buildSentencePatternProfile,
   computeDimensionDistributions,
+  computeTransitionProbabilities,
   extractAxisTransitions,
   extractTopFormulas,
 } from "@/lib/grammar/patternEngine";
@@ -88,6 +89,11 @@ export default function PatternsPage() {
   const distributions = useMemo(
     () => computeDimensionDistributions(profiles),
     [profiles]
+  );
+
+  const predictionRows = useMemo(
+    () => computeTransitionProbabilities(transitions),
+    [transitions]
   );
 
   const symbolMap = useMemo(() => {
@@ -474,6 +480,82 @@ export default function PatternsPage() {
                 })}
               </tbody>
             </table>
+          </div>
+        </section>
+
+        {/* Next-Axis Prediction Probabilities (Markov Transition Matrix) */}
+        <section className="mt-8 rounded-2xl border border-[#E5E0D8] bg-white p-6 shadow-sm">
+          <div className="flex items-center gap-2 text-[#18181B]">
+            <TrendingUp className="h-4 w-4 text-[#0F766E]" />
+            <h2 className="font-serif text-xl font-semibold">
+              Πίνακας Πρόβλεψης Επόμενου Άξονα P(Επόμενο | Τρέχον)
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-[#71717A]">
+            Όταν εμφανίζεται ένας άξονας στην πρόταση, τι είδους άξονας ακολουθεί
+            αμέσως μετά και με ποια πιθανότητα:
+          </p>
+
+          <div className="mt-4 space-y-3">
+            {predictionRows.map((row) => {
+              const fromMeta = SEMANTIC_DIMENSIONS[row.from];
+              return (
+                <div
+                  key={row.from}
+                  className="rounded-xl border border-[#E5E0D8] bg-[#FAF8F5]/60 p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#71717A]">
+                        Μετά από:
+                      </span>
+                      <span
+                        className={`inline-flex rounded-full border px-3 py-0.5 font-mono text-xs font-medium ${fromMeta.badgeClass}`}
+                      >
+                        {fromMeta.label}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs text-[#71717A]">
+                      {row.totalOutgoing} μεταβάσεις
+                    </span>
+                  </div>
+
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    {row.predictions.slice(0, 6).map((pred) => {
+                      const toMeta = SEMANTIC_DIMENSIONS[pred.to];
+                      return (
+                        <div
+                          key={pred.to}
+                          className="rounded-lg border border-[#E5E0D8] bg-white p-2.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${toMeta.badgeClass}`}
+                            >
+                              {toMeta.shortLabel}
+                            </span>
+                            <span className="font-mono text-xs font-bold text-[#0F766E]">
+                              {pred.probability}%
+                            </span>
+                          </div>
+                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F3EFEA]">
+                            <div
+                              className="h-full rounded-full bg-[#0F766E]"
+                              style={{ width: `${pred.probability}%` }}
+                            />
+                          </div>
+                          {!blindMode && pred.examples.length > 0 && (
+                            <div className="mt-1.5 truncate font-serif text-xs italic text-[#52525B]">
+                              π.χ. «{pred.examples[0]}»
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
 

@@ -184,3 +184,48 @@ export function extractTopFormulas(
     }))
     .sort((a, b) => b.count - a.count);
 }
+
+export interface NextAxisPrediction {
+  to: SemanticDimension;
+  count: number;
+  probability: number; // 0-100%
+  examples: string[];
+}
+
+export interface AxisPredictionRow {
+  from: SemanticDimension;
+  totalOutgoing: number;
+  predictions: NextAxisPrediction[];
+}
+
+export function computeTransitionProbabilities(
+  transitions: AxisTransition[]
+): AxisPredictionRow[] {
+  const byFrom = new Map<SemanticDimension, AxisTransition[]>();
+
+  for (const tr of transitions) {
+    const list = byFrom.get(tr.from) || [];
+    list.push(tr);
+    byFrom.set(tr.from, list);
+  }
+
+  return Array.from(byFrom.entries())
+    .map(([from, list]) => {
+      const totalOutgoing = list.reduce((sum, item) => sum + item.count, 0);
+      const predictions = list
+        .map((item) => ({
+          to: item.to,
+          count: item.count,
+          probability: Math.round((item.count / totalOutgoing) * 100),
+          examples: item.examples,
+        }))
+        .sort((a, b) => b.count - a.count);
+
+      return {
+        from,
+        totalOutgoing,
+        predictions,
+      };
+    })
+    .sort((a, b) => b.totalOutgoing - a.totalOutgoing);
+}
