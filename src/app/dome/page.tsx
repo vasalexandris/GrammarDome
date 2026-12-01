@@ -5,7 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { ArrowDown, ChevronDown, Download, Info, Search, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ConceptualSpacePanel } from "@/components/ConceptualSpacePanel";
-import { analyzeGreekSentence } from "@/lib/grammar/greekAnalyzer";
+import {
+  analyzeGreekSentence,
+  analyzeGreekSentenceAsync,
+} from "@/lib/grammar/greekAnalyzer";
 import { SentenceAnalysis, WordAnalysis } from "@/lib/grammar/types";
 
 const EXAMPLE_SENTENCES = [
@@ -55,7 +58,7 @@ function DomeWorkspace() {
         }
         data = json;
       } else {
-        data = analyzeGreekSentence(trimmed);
+        data = await analyzeGreekSentenceAsync(trimmed);
       }
 
       setAnalysis(data);

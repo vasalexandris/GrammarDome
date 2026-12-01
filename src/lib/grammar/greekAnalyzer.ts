@@ -1,5 +1,6 @@
 import { GREEK_LEXICON, LexiconEntry } from "./greekLexicon";
-import { PartOfSpeech, SentenceAnalysis, WordAnalysis } from "./types";
+import { lookupInShardedLexicon } from "./shardedLexicon";
+import { SentenceAnalysis, WordAnalysis } from "./types";
 
 /**
  * Strips Greek diacritics and lowercases for canonical lexicon lookup.
@@ -508,5 +509,53 @@ export function analyzeGreekSentence(sentence: string): SentenceAnalysis {
     tokens,
     syntacticNote,
     analyzedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Async analyzer that enriches any unregistered tokens from sharded static JSON files
+ * (public/lexicon/<letter>.json) in the browser.
+ */
+export async function analyzeGreekSentenceAsync(
+  sentence: string
+): Promise<SentenceAnalysis> {
+  const base = analyzeGreekSentence(sentence);
+
+  const enrichedTokens = await Promise.all(
+    base.tokens.map(async (token) => {
+      if (token.source !== "unregistered") {
+        return token;
+      }
+
+      const shardEntry = await lookupInShardedLexicon(token.normalized);
+      if (!shardEntry) {
+        return token;
+      }
+
+      const markedParadigms = (shardEntry.paradigms || []).map((group) => ({
+        ...group,
+        forms: group.forms.map((f) => ({
+          ...f,
+          isCurrent: normalizeGreek(f.form)
+            .split(/[\s/]+/)
+            .includes(token.normalized),
+        })),
+      }));
+
+      return {
+        ...shardEntry,
+        id: token.id,
+        index: token.index,
+        surface: token.surface,
+        normalized: token.normalized,
+        paradigms: markedParadigms,
+        source: "curated" as const,
+      };
+    })
+  );
+
+  return {
+    ...base,
+    tokens: enrichedTokens,
   };
 }
