@@ -60,9 +60,9 @@ export const SEMANTIC_DIMENSIONS: Record<SemanticDimension, DimensionMeta> = {
   },
   structure: {
     id: "structure",
-    label: "Δομή Πρότασης",
-    shortLabel: "Δομή",
-    badgeClass: "bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]",
+    label: "Υπό Αποκρυπτογράφηση / Άγνωστο",
+    shortLabel: "Υπό Αποκρυπτογράφηση",
+    badgeClass: "bg-[#F4F4F5] text-[#52525B] border-[#D4D4D8]",
     ringClass: "ring-[#71717A]/35 border-[#71717A]",
   },
 };

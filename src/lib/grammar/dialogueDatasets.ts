@@ -111,6 +111,26 @@ export const CORPUS_DATASETS: CorpusDataset[] = [
       "PI-TA-KA-SE SE-TO-I-JA VINUM 14 KU-RO 14",
     ],
   },
+  {
+    id: "aegean-substratum",
+    name: "Προελληνικά & Στήλη Λήμνου (12)",
+    language: "en",
+    description: "Σύγκριση προελληνικών τοπωνυμίων (-SO/-TO), Γραμμικής Α και Στήλης της Λήμνου.",
+    sentences: [
+      "KO-NO-SO GRA 40 VINUM 20 KU-RO 60",
+      "A-MI-NI-SO OLEUM 15 KU-RO 15",
+      "TU-RI-SO GRA 25 FICUS 10 KU-RO 35",
+      "PA-I-TO VIR 18 MUL 12 KU-RO 30",
+      "KO-RI-TO VINUM 12 KI-RO 3",
+      "DA-NA-SO GRA 10 KU-RO 10",
+      "KA-RA-TO OLEUM 20 KU-RO 20",
+      "HOLAIE:Z NAΦOΘ ZIAZI",
+      "MARAZ MAV AVIS SIALCHVIZ",
+      "EVISΘO ZERONAIΘ VANALASIAL SERONAI",
+      "HOLAIEZ ΦOKIASIALE ZERONAIΘ",
+      "A-TA-I-*301-WA-JA JA-SU-MA-TU-RE U-NA-KA-NA-SI I-PI-NA-MA SI-RU-TE",
+    ],
+  },
 ];
 
 export function splitTextIntoSentences(rawText: string): string[] {

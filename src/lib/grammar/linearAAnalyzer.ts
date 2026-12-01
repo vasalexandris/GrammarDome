@@ -10,11 +10,11 @@ interface LinearAAnchor {
 }
 
 /**
- * Epigraphic & scholarly anchors for Linear A (GORILA / Younger / Duhoux / Davis).
- * Unknown Minoan lexical items are intentionally left unclassified so positional
- * & transition analysis in /patterns can reveal their structural role.
+ * Epigraphic & scholarly anchors for Linear A (GORILA / Younger / Duhoux / Davis),
+ * Pre-Greek Aegean toponyms, and the Lemnian Stele (Tyrsenian).
  */
 const LINEAR_A_ANCHORS: Record<string, LinearAAnchor> = {
+  // Linear A Accounting & Ritual Anchors
   "KU-RO": {
     pos: "numeral",
     posLabel: "Λογιστικός Δείκτης (Σύνολο)",
@@ -39,13 +39,46 @@ const LINEAR_A_ANCHORS: Record<string, LinearAAnchor> = {
     meaning: "«Έλλειμμα / Οφειλόμενο» (Deficit / Owed) — αντιπαρατίθεται με το KU-RO.",
     note: "Σηματοδοτεί ποσότητα που υπολείπεται.",
   },
+  // Confirmed Pre-Greek / Minoan Toponyms (-SO -> -σσός, -TO -> -στός/-νθος)
+  "KO-NO-SO": {
+    pos: "noun",
+    posLabel: "Προελληνικό Τοπωνύμιο (Κνωσσός)",
+    dim: "space",
+    sub: "Τοπωνύμιο (-SO ↔ -σσός)",
+    meaning: "«Κνωσσός» — η συλλαβική γραφή παραλείπει το τελικό -ς, αποδίδοντας το -σσός ως -SO.",
+    note: "Κλασικό προελληνικό τοπωνύμιο σε -σσός.",
+  },
+  "A-MI-NI-SO": {
+    pos: "noun",
+    posLabel: "Προελληνικό Τοπωνύμιο (Αμνισός)",
+    dim: "space",
+    sub: "Τοπωνύμιο (-SO ↔ -σός)",
+    meaning: "«Αμνισός» — επίνειο της Κνωσσού, προελληνικό τοπωνύμιο σε -σός (-SO).",
+    note: "Εμφανίζεται σε συλλαβική γραφή χωρίς το τελικό -ς.",
+  },
+  "TU-RI-SO": {
+    pos: "noun",
+    posLabel: "Προελληνικό Τοπωνύμιο (Τυλισός)",
+    dim: "space",
+    sub: "Τοπωνύμιο (-SO ↔ -σός)",
+    meaning: "«Τυλισός» — μινωικό κέντρο, προελληνικό τοπωνύμιο σε -σός (-SO).",
+    note: "Κοινό προελληνικό μορφολογικό πρότυπο.",
+  },
   "PA-I-TO": {
     pos: "noun",
-    posLabel: "Τοπωνύμιο (Φαιστός)",
+    posLabel: "Προελληνικό Τοπωνύμιο (Φαιστός)",
     dim: "space",
-    sub: "Τοπωνύμιο / Πόλη",
-    meaning: "«Φαιστός» (Phaistos) — επιβεβαιωμένο μινωικό τοπωνύμιο.",
+    sub: "Τοπωνύμιο (-TO ↔ -στός)",
+    meaning: "«Φαιστός» (Phaistos) — επιβεβαιωμένο μινωικό τοπωνύμιο σε -TO.",
     note: "Απαντάται και στη Γραμμική Β ως PA-I-TO.",
+  },
+  "KO-RI-TO": {
+    pos: "noun",
+    posLabel: "Προελληνικό Τοπωνύμιο (Κόρινθος)",
+    dim: "space",
+    sub: "Τοπωνύμιο (-TO ↔ -νθος)",
+    meaning: "«Κόρινθος» — προελληνικό τοπωνύμιο σε -νθος (αποδίδεται συλλαβικά ως -TO χωρίς το -ν/-ς).",
+    note: "Ανάλογο με Ζάκυνθος, Πάρνηθα, λαβύρινθος.",
   },
   "SU-KI-RI-TA": {
     pos: "noun",
@@ -159,17 +192,107 @@ const LINEAR_A_ANCHORS: Record<string, LinearAAnchor> = {
     meaning: "Ιδεόγραμμα γυναικός (Woman).",
     note: "Σε καταλόγους προσωπικού.",
   },
+
+  // Lemnian Stele (Στήλη της Λήμνου — Tyrsenian / Etruscan-related)
+  "HOLAIE:Z": {
+    pos: "noun",
+    posLabel: "Λημνιακό Όνομα (Holas)",
+    dim: "determination",
+    sub: "Κύριο Όνομα (Λήμνος)",
+    meaning: "Κύριο όνομα πολεμιστή στην επιγραφή της Στήλης της Λήμνου (με κατάληξη -z).",
+    note: "Τυρρηνική μορφολογία (συγγενής Ετρουσκικής).",
+  },
+  HOLAIEZ: {
+    pos: "noun",
+    posLabel: "Λημνιακό Όνομα (Holas)",
+    dim: "determination",
+    sub: "Κύριο Όνομα (Λήμνος)",
+    meaning: "Κύριο όνομα στη Στήλη της Λήμνου.",
+    note: "Τυρρηνική μορφολογία.",
+  },
+  AVIS: {
+    pos: "noun",
+    posLabel: "Λημνιακός Όρος (Έτη / Ηλικία)",
+    dim: "time",
+    sub: "Χρονική Διάρκεια (Etr. avil)",
+    meaning: "«Έτη / Χρόνια ζωής» — συγγενές με το ετρουσκικό «avil» (= έτος).",
+    note: "Εμφανίζεται πριν από το αριθμητικό ηλικίας (SIALCHVIZ).",
+  },
+  SIALCHVIZ: {
+    pos: "numeral",
+    posLabel: "Λημνιακό Αριθμητικό (40 ή 60)",
+    dim: "quantity",
+    sub: "Αριθμητική Ποσότητα (-alch)",
+    meaning: "Δεκαδικό αριθμητικό ηλικίας (40 ή 60), με το τυπικό τυρρηνικό/ετρουσκικό επίθημα -alch.",
+    note: "Ακολουθεί το AVIS (= ετών).",
+  },
+  MARAZ: {
+    pos: "noun",
+    posLabel: "Λημνιακός Τίτλος (Άρχοντας)",
+    dim: "determination",
+    sub: "Κοινωνικός Τίτλος (Etr. maru)",
+    meaning: "Αξίωμα / τίτλος άρχοντα — συγγενές με το ετρουσκικό «maru».",
+    note: "Ενδιαφέρουσα προελλαδική ονομασία αξιώματος.",
+  },
+  "ZERONAIΘ": {
+    pos: "noun",
+    posLabel: "Λημνιακό Τοπωνύμιο / Τοπική (-αιθ)",
+    dim: "space",
+    sub: "Τοπική Πτώση (-aiθ)",
+    meaning: "«Στη Ζηρωνία / Ζέροναι» — τοπική πτώση σε -aiθ (συγγενές με ετρουσκικό -θi).",
+    note: "Δείκτης χώρου στη Στήλη της Λήμνου.",
+  },
+  SERONAI: {
+    pos: "noun",
+    posLabel: "Λημνιακό Τοπωνύμιο",
+    dim: "space",
+    sub: "Τόπος / Ιερό (Λήμνος)",
+    meaning: "Παραλλαγή του τοπωνυμίου / ιερού ZERONAI.",
+    note: "Από τη Στήλη της Λήμνου.",
+  },
+  "ΦOKIASIALE": {
+    pos: "adjective",
+    posLabel: "Λημνιακό Εθνικό (Φωκαιεύς)",
+    dim: "space",
+    sub: "Προέλευση (-ale)",
+    meaning: "«Φωκαεύς / από τη Φώκαια» — τυρρηνικό επίθημα προέλευσης/γενικής -ale.",
+    note: "Ενώνει ελληνικό τοπωνύμιο (Φώκαια) με τυρρηνική κατάληξη!",
+  },
 };
 
+function detectPreGreekHypothesis(upper: string): string {
+  const syllables = upper.split("-");
+  const last = syllables[syllables.length - 1];
+  const first = syllables[0];
+
+  if (last === "SO" || last === "SA") {
+    return "Υποψήφιο Προελληνικό (-SO/-SA ↔ -σσός/-σσα)";
+  }
+  if (last === "TO" || last === "TA") {
+    return "Υποψήφιο Προελληνικό (-TO/-TA ↔ -νθος/-στός)";
+  }
+  if (last === "NA" || last === "NO") {
+    return "Υποψήφιο Προελληνικό (-NA/-NO ↔ -νος/-να)";
+  }
+  if (first === "JA" && syllables.length >= 3) {
+    return "Πρόθημα JA- (Δεικτικό / Τελετουργικό;)";
+  }
+  return `Άγνωστο Λήμμα (${syllables.length} συλλ.)`;
+}
+
 export function isLinearAText(text: string): boolean {
-  // Detects hyphenated syllabograms (e.g. KU-RO, A-SA-SA-RA-ME) or known Linear A logograms
-  return /\b[A-Z0-9*]{1,4}(?:-[A-Z0-9*]{1,4})+\b/.test(text) ||
-    /\b(VINUM|OLEUM|GRA|FICUS|VIR|MUL)\b/.test(text);
+  return (
+    /\b[A-Z0-9*]{1,4}(?:-[A-Z0-9*]{1,4})+\b/.test(text) ||
+    /\b(VINUM|OLEUM|GRA|FICUS|VIR|MUL|HOLAIE:?Z|SIALCHVIZ|ZERONAIΘ|ΦOKIASIALE|MARAZ)\b/i.test(
+      text
+    )
+  );
 }
 
 export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
   const rawTokens =
-    sentence.match(/[A-Za-z0-9*]+(?:-[A-Za-z0-9*]+)*|[.,;·!?]/g) || [];
+    sentence.match(/[A-Za-zΑ-Ωα-ωΘΦ0-9*:]+(?:-[A-Za-z0-9*]+)*|[.,;·!?]/g) ||
+    [];
 
   const tokens: WordAnalysis[] = rawTokens.map((surface, index): WordAnalysis => {
     if (/^[.,;·!?]$/.test(surface)) {
@@ -198,7 +321,6 @@ export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
 
     const upper = surface.toUpperCase();
 
-    // Pure numeral
     if (/^\d+$/.test(upper)) {
       return {
         id: `la-tok-${index}-${upper}`,
@@ -207,7 +329,7 @@ export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
         normalized: upper,
         language: "en",
         pos: "numeral",
-        posLabel: "Αριθμητικό (Linear A)",
+        posLabel: "Αριθμητικό",
         semanticDimension: "quantity",
         semanticSubcategory: "Αριθμητική Ποσότητα",
         lemma: upper,
@@ -217,7 +339,7 @@ export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
         senses: [
           {
             id: `la-num-${index}`,
-            definition: `Καταγεγραμμένη ποσότητα (${upper}) σε μινωική πινακίδα.`,
+            definition: `Καταγεγραμμένη ποσότητα (${upper}).`,
             example: sentence,
           },
         ],
@@ -268,8 +390,10 @@ export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
       };
     }
 
-    // Unknown Minoan syllabic word: keep uncategorized for structural decipherment!
+    // Unknown token: tag as "structure" (Υπό Αποκρυπτογράφηση) + Pre-Greek phonological hypothesis!
     const syllables = upper.split("-");
+    const hypothesis = detectPreGreekHypothesis(upper);
+
     return {
       id: `la-tok-${index}-${upper}`,
       index,
@@ -277,20 +401,22 @@ export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
       normalized: upper,
       language: "en",
       pos: "unknown",
-      posLabel: `Άγνωστο Μινωικό (${syllables.length} συλλ.)`,
+      posLabel: hypothesis,
+      semanticDimension: "structure",
+      semanticSubcategory: hypothesis,
       lemma: upper,
       root: syllables[0] + "-",
-      currentFormSummary:
-        "Μη αποκρυπτογραφημένο μινωικό λήμμα — παρατήρησε τη θέση του δίπλα σε KU-RO, τοπωνύμια και ιδεογράμματα.",
+      currentFormSummary: `${hypothesis} — παρατήρησε τη συντακτική του θέση στον Πίνακα Πρόβλεψης.`,
       currentFeatures: {
-        "Κατάσταση": "Αποκρυπτογράφηση σε εξέλιξη",
+        "Κατάσταση": "Υπό Αποκρυπτογράφηση",
+        "Υπόθεση Κατάληξης": hypothesis,
         "Πρόθημα": syllables[0],
         "Κατάληξη": syllables[syllables.length - 1],
       },
       senses: [
         {
           id: `la-unk-${index}`,
-          definition: `Άγνωστη μινωική λέξη (${upper}).`,
+          definition: `Μη αποκρυπτογραφημένο λήμμα (${upper}). ${hypothesis}.`,
           example: sentence,
         },
       ],
