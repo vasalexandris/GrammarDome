@@ -143,7 +143,7 @@ export default function PatternsPage() {
   };
 
   const handleAnalyzeBatchText = async () => {
-    const sentences = splitTextIntoSentences(batchText).slice(0, 80);
+    const sentences = splitTextIntoSentences(batchText).slice(0, 1500);
     if (sentences.length === 0) return;
     await loadSentencesBatch(sentences, "custom");
     setShowBatchPanel(false);
@@ -153,9 +153,9 @@ export default function PatternsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
-    const sentences = splitTextIntoSentences(text).slice(0, 80);
+    const sentences = splitTextIntoSentences(text).slice(0, 1500);
     if (sentences.length > 0) {
-      setBatchText(sentences.join("\n"));
+      setBatchText(sentences.slice(0, 100).join("\n"));
       await loadSentencesBatch(sentences, "custom");
       setShowBatchPanel(false);
     }
@@ -606,7 +606,7 @@ export default function PatternsPage() {
           </div>
 
           <div className="mt-4 space-y-3">
-            {profiles.map((p, idx) => (
+            {profiles.slice(0, 60).map((p, idx) => (
               <div
                 key={`${p.sentence}-${idx}`}
                 className="rounded-2xl border border-[#E5E0D8] bg-white p-4 shadow-sm"
