@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ArrowDown, ChevronDown, Download, Info, Search, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ConceptualSpacePanel } from "@/components/ConceptualSpacePanel";
+import { ConceptualBlueprint } from "@/components/ConceptualBlueprint";
 import {
   analyzeGreekSentence,
   analyzeGreekSentenceAsync,
@@ -360,6 +361,13 @@ function DomeWorkspace() {
                 />
               </div>
             )}
+
+            {/* Macro Sentence Conceptual Blueprint */}
+            <ConceptualBlueprint
+              tokens={analysis.tokens}
+              selectedTokenId={selectedTokenId}
+              onSelectToken={(id) => setSelectedTokenId(id)}
+            />
           </div>
         )}
       </main>
