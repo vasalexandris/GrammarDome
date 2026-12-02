@@ -508,12 +508,12 @@ export default function MatrixPage() {
             <div className="flex items-center gap-2">
               <GitBranch className="h-4 w-4 text-[#0F766E]" />
               <h3 className="font-serif text-xl font-semibold">
-                Αναδυόμενοι Κανόνες Λειτουργίας
+                Εμπειρικοί Κανόνες &amp; Δείκτης PMI
               </h3>
             </div>
             <p className="mt-1.5 text-xs text-[#71717A]">
-              Κανόνες που προκύπτουν αυτόματα από τη γεωμετρία του πίνακα και τις μεταβάσεις 4ης
-              διάστασης — αντίστοιχοι με τα μοτίβα που μαθαίνουν τα LLMs στα embeddings τους.
+              Στατιστικοί κανόνες κατανομής (Z2) και εμπειρικές έλξεις 4ης διάστασης ταξινομημένες
+              με Pointwise Mutual Information (PMI) πάνω στο δείγμα προτάσεων.
             </p>
 
             <div className="mt-4 space-y-3">

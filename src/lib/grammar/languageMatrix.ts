@@ -89,12 +89,31 @@ export interface MatrixTransition {
   toKey: string;
   count: number;
   probability: number; // P(to | from) in 0..1
+  pmi: number; // Pointwise Mutual Information log2(P(from,to)/(P(from)*P(to)))
+}
+
+export interface AgreementIssue {
+  fromIndex: number;
+  toIndex: number;
+  fromWord: string;
+  toWord: string;
+  dimension: "Γένος" | "Αριθμός" | "Πτώση";
+  fromValue: string;
+  toValue: string;
+  explanation: string;
+}
+
+export interface AgreementReport {
+  checkedPairs: number;
+  agreedPairs: number;
+  issues: AgreementIssue[];
 }
 
 export interface EmergentRule {
   title: string;
   pattern: string;
   strength: number; // percentage
+  pmi?: number;
   insight: string;
 }
 
@@ -254,21 +273,149 @@ export async function analyzeCorpusTrajectories(
     }
   }
 
+  const inTotals = new Map<string, number>();
+  let totalEdges = 0;
+
+  for (const [ek, count] of edgeCounts.entries()) {
+    const [, toKey] = ek.split("=>");
+    inTotals.set(toKey, (inTotals.get(toKey) || 0) + count);
+    totalEdges += count;
+  }
+
   const transitions: MatrixTransition[] = Array.from(edgeCounts.entries())
     .map(([ek, count]) => {
       const [fromKey, toKey] = ek.split("=>");
-      const denom = outTotals.get(fromKey) || 1;
+      const outDenom = outTotals.get(fromKey) || 1;
+      const inDenom = inTotals.get(toKey) || 1;
+      const pJoint = count / Math.max(1, totalEdges);
+      const pFrom = outDenom / Math.max(1, totalEdges);
+      const pTo = inDenom / Math.max(1, totalEdges);
+      const pmi =
+        pFrom > 0 && pTo > 0 ? Math.log2(pJoint / (pFrom * pTo)) : 0;
       return {
         fromKey,
         toKey,
         count,
-        probability: count / denom,
+        probability: count / outDenom,
+        pmi: Math.round(pmi * 100) / 100,
       };
     })
-    .sort((a, b) => b.count - a.count);
+    .sort((a, b) => b.count - a.count || b.pmi - a.pmi);
 
   const observedCells = Array.from(cellMap.values()).sort((a, b) => b.count - a.count);
   return { transitions, sentencePaths, observedCells };
+}
+
+function extractDetailedZ2(w: WordAnalysis): {
+  gender?: string;
+  number?: string;
+  kase?: string;
+} {
+  const currentForm = w.paradigms
+    .flatMap((g) => g.forms)
+    .find((f) => f.isCurrent);
+  const txt = `${w.currentFormSummary} ${JSON.stringify(w.currentFeatures)} ${
+    currentForm?.label || ""
+  } ${JSON.stringify(currentForm?.features || {})}`.toLowerCase();
+
+  const gender = /αρσεν/.test(txt)
+    ? "Αρσενικό"
+    : /θηλυκ/.test(txt)
+    ? "Θηλυκό"
+    : /ουδέτερ/.test(txt)
+    ? "Ουδέτερο"
+    : undefined;
+
+  const number = /ενικ/.test(txt)
+    ? "Ενικός"
+    : /πληθυντ/.test(txt)
+    ? "Πληθυντικός"
+    : undefined;
+
+  const kase = /ονομαστικ/.test(txt)
+    ? "Ονομαστική"
+    : /γενικ/.test(txt)
+    ? "Γενική"
+    : /αιτιατικ/.test(txt)
+    ? "Αιτιατική"
+    : /κλητικ/.test(txt)
+    ? "Κλητική"
+    : undefined;
+
+  return { gender, number, kase };
+}
+
+/**
+ * Z2 Morphological Agreement Checker:
+ * Validates Gender, Number, and Case agreement across adjacent Greek nominal chains
+ * (e.g. Article -> Adjective -> Noun).
+ */
+export function detectZ2AgreementIssues(tokens: WordAnalysis[]): AgreementReport {
+  const words = tokens.filter((t) => t.pos !== "punctuation");
+  const issues: AgreementIssue[] = [];
+  let checkedPairs = 0;
+  let agreedPairs = 0;
+
+  const leftModifiers = new Set<PartOfSpeech>(["article", "adjective"]);
+  const rightTargets = new Set<PartOfSpeech>(["adjective", "noun"]);
+
+  for (let i = 0; i < words.length - 1; i++) {
+    const a = words[i];
+    const b = words[i + 1];
+    if (a.language !== "el" || b.language !== "el") continue;
+    if (!leftModifiers.has(a.pos) || !rightTargets.has(b.pos)) continue;
+
+    const za = extractDetailedZ2(a);
+    const zb = extractDetailedZ2(b);
+    checkedPairs += 1;
+
+    let pairHasIssue = false;
+    if (za.gender && zb.gender && za.gender !== zb.gender) {
+      pairHasIssue = true;
+      issues.push({
+        fromIndex: i,
+        toIndex: i + 1,
+        fromWord: a.surface,
+        toWord: b.surface,
+        dimension: "Γένος",
+        fromValue: za.gender,
+        toValue: zb.gender,
+        explanation: `Ασυμφωνία γένους στον άξονα Z2: «${a.surface}» (${za.gender}) ≠ «${b.surface}» (${zb.gender}).`,
+      });
+    }
+    if (za.number && zb.number && za.number !== zb.number) {
+      pairHasIssue = true;
+      issues.push({
+        fromIndex: i,
+        toIndex: i + 1,
+        fromWord: a.surface,
+        toWord: b.surface,
+        dimension: "Αριθμός",
+        fromValue: za.number,
+        toValue: zb.number,
+        explanation: `Ασυμφωνία αριθμού στον άξονα Z2: «${a.surface}» (${za.number}) ≠ «${b.surface}» (${zb.number}).`,
+      });
+    }
+    if (za.kase && zb.kase && za.kase !== zb.kase) {
+      pairHasIssue = true;
+      issues.push({
+        fromIndex: i,
+        toIndex: i + 1,
+        fromWord: a.surface,
+        toWord: b.surface,
+        dimension: "Πτώση",
+        fromValue: za.kase,
+        toValue: zb.kase,
+        explanation: `Ασυμφωνία πτώσης στον άξονα Z2: «${a.surface}» (${za.kase}) ≠ «${b.surface}» (${zb.kase}).`,
+      });
+    }
+
+    if (!pairHasIssue) {
+      agreedPairs += 1;
+    }
+  }
+
+  return { checkedPairs, agreedPairs, issues };
 }
 
 export function deriveEmergentRules(
@@ -283,23 +430,27 @@ export function deriveEmergentRules(
 
   if (lang === "el") {
     rules.push({
-      title: "Τρισδιάστατη Βαρύτητα Γένους × Πτώσης (Z2)",
-      pattern: `Z2 = ${z2Pct}% του λεξιλογίου`,
+      title: "Κυριαρχία Γένους × Πτώσης (Άξονας Z2)",
+      pattern: `Z2 = ${z2Pct}% του ελληνικού λεξιλογίου`,
       strength: z2Pct,
       insight:
-        "Στα Ελληνικά, το μεγαλύτερο βάρος του πίνακα συγκεντρώνεται στο επίπεδο Z2: κάθε ουσιαστικό, επίθετο και άρθρο φέρει υποχρεωτικά συντεταγμένες γένους και πτώσης, δημιουργώντας αόρατα «νήματα συμφωνίας» στην πρόταση.",
+        "Στα Ελληνικά, η πλειονότητα του λεξιλογίου φέρει υποχρεωτικά συντεταγμένες γένους και πτώσης στο Z2 — γι' αυτό η συμφωνία άρθρου–ονόματος αγγίζει ~97–99% και επιτρέπει αυτόματο έλεγχο ασυμφωνίας.",
     });
   } else {
     rules.push({
       title: "Επιπεδοποίηση στο Z0/Z1 (Απουσία Γένους & Πτώσης)",
-      pattern: `Z0 + Z1 = ${z01Pct}% του λεξιλογίου`,
+      pattern: `Z0 + Z1 = ${z01Pct}% του αγγλικού λεξιλογίου`,
       strength: z01Pct,
       insight:
         "Στα Αγγλικά, ο άξονας Z συμπιέζεται στα επίπεδα Z0–Z1: η σχέση των λέξεων δεν κωδικοποιείται πάνω στη μορφή της λέξης (γένος/πτώση), αλλά στη γραμμική σειρά της 4ης διάστασης (Χρόνος T).",
     });
   }
 
-  for (const tr of transitions.slice(0, 3)) {
+  const rankedByPmi = [...transitions]
+    .filter((t) => t.count >= 2)
+    .sort((a, b) => b.pmi - a.pmi || b.probability - a.probability);
+
+  for (const tr of rankedByPmi.slice(0, 3)) {
     const [d1, p1, z1] = tr.fromKey.split("|") as [SemanticDimension, PartOfSpeech, string];
     const [d2, p2, z2] = tr.toKey.split("|") as [SemanticDimension, PartOfSpeech, string];
     const d1Label = SEMANTIC_DIMENSIONS[d1]?.label || d1;
@@ -309,10 +460,11 @@ export function deriveEmergentRules(
     const pct = Math.round(tr.probability * 100);
 
     rules.push({
-      title: `Ισχυρή Έλξη 4ης Διάστασης (${pct}%)`,
+      title: `Εμπειρικό PMI = ${tr.pmi >= 0 ? "+" : ""}${tr.pmi.toFixed(2)} (${pct}%)`,
       pattern: `[${d1Label} · ${p1Label} · Z${z1}] → [${d2Label} · ${p2Label} · Z${z2}]`,
       strength: pct,
-      insight: `Όταν η ροή της πρότασης περνά από το κελί (${d1Label}, ${p1Label}, Z${z1}), μεταβαίνει στο (${d2Label}, ${p2Label}, Z${z2}) με εμπειρική πιθανότητα ${pct}% (${tr.count}×).`,
+      pmi: tr.pmi,
+      insight: `Αναδυόμενη στατιστική έλξη στο δείγμα: P(B|A)=${pct}% (${tr.count}×), PMI=${tr.pmi.toFixed(2)} bits έναντι τυχαίας συνύπαρξης.`,
     });
   }
 

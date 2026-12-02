@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { Download, Eye, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, Download, Eye, Sparkles } from "lucide-react";
 import {
   AttentionHeadType,
+  detectZ2AgreementIssues,
   LinguisticAttentionResult,
 } from "@/lib/grammar/languageMatrix";
 
@@ -16,7 +17,7 @@ const HEAD_OPTIONS: { id: AttentionHeadType; label: string; desc: string }[] = [
   {
     id: "total",
     label: "Συνολικό Attention (Multi-Head)",
-    desc: "Συνδυασμός Μορφολογίας (Z) + Σημασίας (X) + Τροχιάς (T) με softmax.",
+    desc: "Συμβολικός-στατιστικός συνδυασμός Μορφολογίας (Z) + Θεματικής Συνάφειας (X) + Σύνταξης (T) με softmax.",
   },
   {
     id: "agreement",
@@ -25,8 +26,8 @@ const HEAD_OPTIONS: { id: AttentionHeadType; label: string; desc: string }[] = [
   },
   {
     id: "semantic",
-    label: "Head 2 · Σημασιολογική Γέφυρα (X)",
-    desc: "Έλξη μεταξύ 8D εννοιολογικών αξόνων (π.χ. Χρόνος ↔ Δράση).",
+    label: "Head 2 · Θεματική Συνάφεια (X)",
+    desc: "Ρητοί κανόνες συνάφειας μεταξύ 8D εννοιολογικών αξόνων.",
   },
   {
     id: "syntactic",
@@ -45,12 +46,14 @@ export function LinguisticAttentionMatrix({
   const matrix = attention.heads[activeHead];
   const tokens = attention.tokens;
   const activeHeadMeta = HEAD_OPTIONS.find((h) => h.id === activeHead)!;
+  const agreementReport = useMemo(() => detectZ2AgreementIssues(tokens), [tokens]);
 
   const handleDownloadAttentionJson = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      type: "interpretable-linguistic-attention",
+      type: "symbolic-linguistic-attention",
       head: activeHead,
+      agreementReport,
       tokens: tokens.map((t, idx) => ({
         index: idx,
         surface: t.surface,
@@ -84,14 +87,14 @@ export function LinguisticAttentionMatrix({
         <div>
           <div className="inline-flex items-center gap-1.5 rounded-full border border-[#DDD6FE] bg-[#F5F3FF] px-3 py-0.5 font-mono text-[11px] font-medium text-[#6D28D9]">
             <Eye className="h-3.5 w-3.5" />
-            Vaswani et al. (2017) · Ερμηνεύσιμος Πίνακας Προσοχής (Self-Attention)
+            Ερμηνεύσιμο Δομικό Attention (Μορφή N×N Softmax · Vaswani et al. 2017)
           </div>
           <h2 className="mt-2 font-serif text-2xl font-semibold text-[#18181B]">
             Πίνακας Προσοχής Λέξεων ({tokens.length} × {tokens.length})
           </h2>
           <p className="mt-1 text-xs text-[#52525B]">
-            Κάθε γραμμή δείχνει πώς μια λέξη κατανέμει το 100% της προσοχής της στις άλλες λέξεις
-            της πρότασης — όχι με «μαύρο κουτί», αλλά πάνω στους άξονες X, Y, Z, T.
+            Ξεχωριστό συμβολικό-στατιστικό μοντέλο προσοχής πάνω στους άξονες X, Y, Z, T (δεν
+            απεικονίζει εσωτερικά βάρη νευρωνικού LLM, αλλά δίνει πλήρη αιτιολόγηση ανά ζεύγος).
           </p>
         </div>
 
@@ -104,6 +107,38 @@ export function LinguisticAttentionMatrix({
           Λήψη Attention (JSON)
         </button>
       </div>
+
+      {/* Z2 Morphological Agreement Checker Banner */}
+      {agreementReport.checkedPairs > 0 && (
+        <div
+          className={`rounded-xl border p-3.5 text-xs ${
+            agreementReport.issues.length > 0
+              ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+              : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
+            <span className="inline-flex items-center gap-1.5">
+              {agreementReport.issues.length > 0 ? (
+                <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+              )}
+              Ανιχνευτής Μορφολογικής Συμφωνίας Άξονα Z2:
+            </span>
+            <span className="font-mono text-[11px]">
+              {agreementReport.agreedPairs}/{agreementReport.checkedPairs} ονοματικά ζεύγη συμφωνούν
+            </span>
+          </div>
+          {agreementReport.issues.length > 0 && (
+            <ul className="mt-2 space-y-1 pl-5 list-disc">
+              {agreementReport.issues.map((iss, idx) => (
+                <li key={`${iss.fromIndex}-${iss.toIndex}-${idx}`}>{iss.explanation}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Head Selector */}
       <div className="flex flex-wrap items-center gap-2">

@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowDown, ChevronDown, Download, Info, Search, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowDown, CheckCircle2, ChevronDown, Download, Info, Search, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { ConceptualSpacePanel } from "@/components/ConceptualSpacePanel";
 import { ConceptualBlueprint } from "@/components/ConceptualBlueprint";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/grammar/greekAnalyzer";
 import { analyzeEnglishSentence } from "@/lib/grammar/englishAnalyzer";
 import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
+import { detectZ2AgreementIssues } from "@/lib/grammar/languageMatrix";
 import {
   LanguageCode,
   SemanticDimension,
@@ -132,6 +133,11 @@ function DomeWorkspace() {
 
   const selectedToken =
     analysis?.tokens.find((t) => t.id === selectedTokenId) || null;
+
+  const z2Report = useMemo(
+    () => (analysis ? detectZ2AgreementIssues(analysis.tokens) : null),
+    [analysis]
+  );
 
   const handleDownloadSentenceJson = () => {
     if (!analysis) return;
@@ -405,6 +411,40 @@ function DomeWorkspace() {
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-[#E5E0D8] bg-[#F3EFEA]/70 px-4 py-3 text-sm text-[#3F3F46]">
                 <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#0F766E]" />
                 <p>{analysis.syntacticNote}</p>
+              </div>
+            )}
+
+            {/* Z2 Morphological Agreement Checker (Greek nominal chains) */}
+            {z2Report && z2Report.checkedPairs > 0 && (
+              <div
+                className={`mt-4 rounded-xl border px-4 py-3 text-xs ${
+                  z2Report.issues.length > 0
+                    ? "border-[#FECACA] bg-[#FEF2F2] text-[#991B1B]"
+                    : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46]"
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
+                  <span className="inline-flex items-center gap-1.5">
+                    {z2Report.issues.length > 0 ? (
+                      <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                    )}
+                    Έλεγχος Μορφολογικής Συμφωνίας Άξονα Z2:
+                  </span>
+                  <span className="font-mono text-[11px]">
+                    {z2Report.agreedPairs}/{z2Report.checkedPairs} ονοματικά ζεύγη συμφωνούν
+                  </span>
+                </div>
+                {z2Report.issues.length > 0 && (
+                  <ul className="mt-2 list-disc space-y-1 pl-5">
+                    {z2Report.issues.map((iss, idx) => (
+                      <li key={`${iss.fromIndex}-${iss.toIndex}-${idx}`}>
+                        {iss.explanation}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
 
