@@ -64,14 +64,35 @@ export default function PatternsPage() {
   const [blindMode, setBlindMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const loadSentencesBatch = async (sentences: string[], datasetId: string) => {
+  const loadSentencesBatch = async (
+    sentences: string[],
+    datasetId: string,
+    forceEpigraphic = false
+  ) => {
     setIsProcessing(true);
     setActiveDatasetId(datasetId);
     try {
       const enriched = await Promise.all(
-        sentences.map((s) => analyzeAutoLanguage(s))
+        sentences.map((s) =>
+          forceEpigraphic ? analyzeLinearASentence(s) : analyzeAutoLanguage(s)
+        )
       );
       setAnalyses(enriched);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const loadRemoteCorpus = async (filename: string, datasetId: string) => {
+    setIsProcessing(true);
+    setActiveDatasetId(datasetId);
+    try {
+      const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+      const res = await fetch(`${basePath}/corpora/${filename}`);
+      if (!res.ok) return;
+      const text = await res.text();
+      const sentences = splitTextIntoSentences(text).slice(0, 1500);
+      await loadSentencesBatch(sentences, datasetId, true);
     } finally {
       setIsProcessing(false);
     }
@@ -238,6 +259,34 @@ export default function PatternsPage() {
                   </button>
                 );
               })}
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={() =>
+                  loadRemoteCorpus("linear_a_full_corpus.txt", "full-linear-a")
+                }
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  activeDatasetId === "full-linear-a"
+                    ? "border-[#B45309] bg-[#B45309] text-white"
+                    : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] hover:border-[#B45309]"
+                }`}
+              >
+                Πλήρες Corpus Γραμμικής Α (487)
+              </button>
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={() =>
+                  loadRemoteCorpus("etruscan_full_corpus.txt", "full-etruscan")
+                }
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  activeDatasetId === "full-etruscan"
+                    ? "border-[#B45309] bg-[#B45309] text-white"
+                    : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] hover:border-[#B45309]"
+                }`}
+              >
+                Πλήρες Corpus Ετρουσκικών (1.269)
+              </button>
             </div>
 
             <div className="flex items-center gap-2">
