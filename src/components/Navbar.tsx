@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Compass } from "lucide-react";
 
 interface NavbarProps {
-  active?: "home" | "dome" | "atlas" | "patterns";
+  active?: "home" | "dome" | "atlas" | "patterns" | "matrix";
 }
 
 export function Navbar({ active = "home" }: NavbarProps) {
@@ -60,6 +60,17 @@ export function Navbar({ active = "home" }: NavbarProps) {
             }`}
           >
             Μοτίβα &amp; Αποκρυπτογράφηση
+          </Link>
+          <Link
+            href="/matrix"
+            id="nav-matrix"
+            className={`transition-colors ${
+              active === "matrix"
+                ? "font-medium text-[#0F766E]"
+                : "text-[#52525B] hover:text-[#18181B]"
+            }`}
+          >
+            Πίνακας 4D
           </Link>
           <Link
             href="/dome"

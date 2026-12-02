@@ -27,7 +27,7 @@ interface QuickEnSpec {
   elEquiv?: string;
 }
 
-const EN_CORE: Record<string, QuickEnSpec> = {
+export const EN_CORE: Record<string, QuickEnSpec> = {
   // Determination
   the: { pos: "article", posLabel: "Οριστικό Άρθρο (Definite Article)", dim: "determination", sub: "Οριστικός Πόλος (Γνωστό)", lemma: "the", root: "þē (Old English)", def: "Specifies a known or unique noun (άκλιτο για όλα τα γένη και αριθμούς).", elEquiv: "ο, η, το, οι, τα" },
   a: { pos: "article", posLabel: "Αόριστο Άρθρο (Indefinite Article)", dim: "determination", sub: "Αόριστος Πόλος (Νέο/Ανοιχτό)", lemma: "a / an", root: "ān (one)", def: "Introduces a non-specific singular noun before a consonant sound.", elEquiv: "ένας, μια, ένα" },
