@@ -192,6 +192,153 @@ const LINEAR_A_ANCHORS: Record<string, LinearAAnchor> = {
     meaning: "Ιδεόγραμμα γυναικός (Woman).",
     note: "Σε καταλόγους προσωπικού.",
   },
+  // Συντομογραφημένα Ιδεογράμματα Γραμμικής Α (GORILA / lineara.xyz)
+  OLE: {
+    pos: "noun",
+    posLabel: "Ιδεόγραμμα (Έλαιο — OLE)",
+    dim: "nature",
+    sub: "Αγροτικό Προϊόν",
+    meaning: "Συντομογραφία ιδεογράμματος ελαιολάδου (OLEUM).",
+    note: "Πολύ συχνό στα λογιστικά αρχεία Αγίας Τριάδας.",
+  },
+  VIN: {
+    pos: "noun",
+    posLabel: "Ιδεόγραμμα (Οίνος — VIN)",
+    dim: "nature",
+    sub: "Αγροτικό Προϊόν",
+    meaning: "Συντομογραφία ιδεογράμματος οίνου (VINUM).",
+    note: "Ακολουθείται από αριθμητικό.",
+  },
+  NI: {
+    pos: "noun",
+    posLabel: "Ιδεόγραμμα (Σύκα — NI)",
+    dim: "nature",
+    sub: "Αγροτικό Προϊόν",
+    meaning: "Συλλαβογράμμα-ιδεόγραμμα σύκων (FICUS / *30).",
+    note: "Βασικό μεσογειακό αγαθό σε πινακίδες διανομής.",
+  },
+  CYP: {
+    pos: "noun",
+    posLabel: "Ιδεόγραμμα (Κύπειρος — CYP)",
+    dim: "nature",
+    sub: "Αγροτικό Προϊόν",
+    meaning: "Αρωματικό φυτό / κύπειρος (Cyperus).",
+    note: "Συνδέεται με αρωματοποιία & ανακτορικά έλαια.",
+  },
+  OLIV: {
+    pos: "noun",
+    posLabel: "Ιδεόγραμμα (Ελιές — OLIV)",
+    dim: "nature",
+    sub: "Αγροτικό Προϊόν",
+    meaning: "Ιδεόγραμμα καρπού ελιάς (Olives).",
+    note: "Αγροτικό προϊόν.",
+  },
+  "*304": {
+    pos: "noun",
+    posLabel: "Ιδεόγραμμα (*304 — Αγροτικό/Κλωστοϋφαντουργικό)",
+    dim: "nature",
+    sub: "Αγαθό / Προϊόν",
+    meaning: "Μη ταυτισμένο με βεβαιότητα ιδεόγραμμα εμπορεύματος (*304).",
+    note: "Εμφανίζεται συχνά σε σειρές αγαθών με αριθμητικά.",
+  },
+
+  // Γραμμική Β (Μυκηναϊκή Ελληνική — Γλώσσα Ελέγχου / Control Corpus)
+  "TO-SO": {
+    pos: "numeral",
+    posLabel: "Μυκηναϊκό (τόσος — Σύνολο)",
+    dim: "quantity",
+    sub: "Σύνολο / Μέτρο",
+    meaning: "«τόσος / τόσοι» — Μυκηναϊκό αντίστοιχο του μινωικού KU-RO (Σύνολο).",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "TO-SA": {
+    pos: "numeral",
+    posLabel: "Μυκηναϊκό (τόσα — Σύνολο)",
+    dim: "quantity",
+    sub: "Σύνολο / Μέτρο",
+    meaning: "«τόσα / τόσαι» — Θηλυκό/ουδέτερο σύνολο στη Γραμμική Β.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "O-PE-RO": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (ὄφελος — Έλλειμμα)",
+    dim: "quantity",
+    sub: "Λογιστικό Έλλειμμα",
+    meaning: "«ὄφελος / οφειλή» — Μυκηναϊκό αντίστοιχο του μινωικού KI-RO.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "WA-NA-KA": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (ἄναξ — Βασιλεύς)",
+    dim: "determination",
+    sub: "Αξίωμα / Εξουσία",
+    meaning: "«ἄναξ» (Wanax) — Ο ανώτατος μυκηναίος ηγεμόνας.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "QA-SI-RE-U": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (βασιλεύς)",
+    dim: "determination",
+    sub: "Αξίωμα / Εξουσία",
+    meaning: "«βασιλεύς» (gʷasileus) — Τοπικός άρχοντας/επόπτης.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "DO-E-RO": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (δοῦλος — Υπηρέτης)",
+    dim: "determination",
+    sub: "Πρόσωπο / Ιδιότητα",
+    meaning: "«δοῦλος / δούλη» — Υπηρέτης (συχνά θεού ή ανακτόρου).",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "TE-O": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (θεός)",
+    dim: "modality",
+    sub: "Θεότητα / Ιερό",
+    meaning: "«θεός / θεῷ» — Αναφορά σε θεότητα σε προσφορές.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "A-PI-QO-RO": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (ἀμφίπολος)",
+    dim: "determination",
+    sub: "Πρόσωπο / Επάγγελμα",
+    meaning: "«ἀμφίπολοι» — Ακόλουθες / υπηρέτριες.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "KO-WO": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (κόρος — Αγόρι)",
+    dim: "determination",
+    sub: "Πρόσωπο / Καταμέτρηση",
+    meaning: "«κόρος / κοῦρος» — Αγόρι σε καταλόγους προσωπικού.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "KO-WA": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (κόρη — Κορίτσι)",
+    dim: "determination",
+    sub: "Πρόσωπο / Καταμέτρηση",
+    meaning: "«κόρη / κούρα» — Κορίτσι σε καταλόγους προσωπικού.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "PO-ME": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (ποιμήν)",
+    dim: "determination",
+    sub: "Πρόσωπο / Επάγγελμα",
+    meaning: "«ποιμήν» — Βοσκός.",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
+  "A-TO-RO-QO": {
+    pos: "noun",
+    posLabel: "Μυκηναϊκό (ἄνθρωπος)",
+    dim: "determination",
+    sub: "Πρόσωπο",
+    meaning: "«ἄνθρωπος» (anthrōkʷos).",
+    note: "Γραμμική Β (Μυκηναϊκή Ελληνική).",
+  },
 
   // Lemnian Stele (Στήλη της Λήμνου — Tyrsenian / Etruscan-related)
   "HOLAIE:Z": {
@@ -283,7 +430,7 @@ function detectPreGreekHypothesis(upper: string): string {
 export function isLinearAText(text: string): boolean {
   return (
     /\b[A-Z0-9*]{1,4}(?:-[A-Z0-9*]{1,4})+\b/.test(text) ||
-    /\b(VINUM|OLEUM|GRA|FICUS|VIR|MUL|HOLAIE:?Z|SIALCHVIZ|ZERONAIΘ|ΦOKIASIALE|MARAZ)\b/i.test(
+    /\b(VINUM|OLEUM|GRA|FICUS|VIR|MUL|OLE|VIN|NI|CYP|OLIV|\*304|HOLAIE:?Z|SIALCHVIZ|ZERONAIΘ|ΦOKIASIALE|MARAZ)\b/i.test(
       text
     )
   );
@@ -291,11 +438,12 @@ export function isLinearAText(text: string): boolean {
 
 export function analyzeLinearASentence(sentence: string): SentenceAnalysis {
   const rawTokens =
-    sentence.match(/[A-Za-zΑ-Ωα-ωΘΦ0-9*:]+(?:-[A-Za-z0-9*]+)*|[.,;·!?]/g) ||
-    [];
+    sentence.match(
+      /HOLAIE:Z|[A-Za-zΑ-Ωα-ωΘΦ0-9*]+(?:-[A-Za-z0-9*]+)*|[.,;·!?:]/g
+    ) || [];
 
   const tokens: WordAnalysis[] = rawTokens.map((surface, index): WordAnalysis => {
-    if (/^[.,;·!?]$/.test(surface)) {
+    if (/^[.,;·!?:]$/.test(surface)) {
       return {
         id: `la-tok-${index}-punct`,
         index,

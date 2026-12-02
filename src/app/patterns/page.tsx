@@ -338,7 +338,21 @@ export default function PatternsPage() {
                     : "border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] hover:border-[#B45309]"
                 }`}
               >
-                Πλήρες Corpus Ετρουσκικών (1.269)
+                Πλήρες Corpus Ετρουσκικών (1.268)
+              </button>
+              <button
+                type="button"
+                disabled={isProcessing}
+                onClick={() =>
+                  loadRemoteCorpus("linear_b_control.txt", "control-linear-b")
+                }
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  activeDatasetId === "control-linear-b"
+                    ? "border-[#047857] bg-[#047857] text-white"
+                    : "border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:border-[#047857]"
+                }`}
+              >
+                Corpus Ελέγχου Γραμμικής Β (120)
               </button>
             </div>
 
