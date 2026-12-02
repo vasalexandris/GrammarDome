@@ -13,6 +13,7 @@ import {
 import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
 import { WordAnalysis } from "@/lib/grammar/types";
 import { UniversalGrammarTable } from "./UniversalGrammarTable";
+import { CrossLinguisticComparePanel } from "./CrossLinguisticComparePanel";
 
 interface ConceptualSpacePanelProps {
   word: WordAnalysis;
@@ -460,6 +461,9 @@ export function ConceptualSpacePanel({ word, onClose }: ConceptualSpacePanelProp
             </div>
           </div>
         )}
+
+        {/* 8. Interactive Point-by-Point Cross-Linguistic Comparison */}
+        <CrossLinguisticComparePanel word={word} />
       </div>
     </section>
   );
