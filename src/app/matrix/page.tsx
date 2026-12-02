@@ -4,12 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Box, Download, GitBranch, Layers, Sparkles, Waypoints } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { LanguageMatrix3D } from "@/components/LanguageMatrix3D";
+import { LinguisticAttentionMatrix } from "@/components/LinguisticAttentionMatrix";
 import { SEMANTIC_DIMENSIONS } from "@/lib/grammar/dimensions";
 import {
   analyzeCorpusTrajectories,
   cellKey,
+  computeLinguisticAttention,
   deriveEmergentRules,
   getEnglishLexiconMatrixCells,
+  LinguisticAttentionResult,
   MATRIX_X_DIMENSIONS,
   MATRIX_Y_POS,
   MATRIX_Z_DEPTHS,
@@ -60,6 +63,12 @@ export default function MatrixPage() {
   const [activePathWords, setActivePathWords] = useState<string[]>([]);
   const [selectedCellKey, setSelectedCellKey] = useState<string | null>(null);
   const [isAnalyzingPath, setIsAnalyzingPath] = useState(false);
+  const [activeSentence, setActiveSentence] = useState(
+    "Ο καλός φίλος μου έγραψε ένα μεγάλο γράμμα"
+  );
+  const [attentionResult, setAttentionResult] = useState<LinguisticAttentionResult | null>(
+    null
+  );
 
   // Load pre-computed 77,410 Greek lemmas 3D distribution
   useEffect(() => {
@@ -101,6 +110,20 @@ export default function MatrixPage() {
       cancelled = true;
     };
   }, [language]);
+
+  // Compute N x N Interpretable Self-Attention Matrix for the active sentence
+  useEffect(() => {
+    if (!activeSentence.trim()) return;
+    let cancelled = false;
+    computeLinguisticAttention(activeSentence, language, transitions)
+      .then((res) => {
+        if (!cancelled) setAttentionResult(res);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeSentence, language, transitions]);
 
   const { cells, totalWords } = useMemo(() => {
     if (language === "en") {
@@ -155,6 +178,7 @@ export default function MatrixPage() {
       e.preventDefault();
       if (!sentenceInput.trim()) return;
       setIsAnalyzingPath(true);
+      setActiveSentence(sentenceInput);
       try {
         const res = await analyzeCorpusTrajectories([sentenceInput], language);
         if (res.sentencePaths[0]) {
@@ -172,13 +196,14 @@ export default function MatrixPage() {
   );
 
   const handleSwitchLanguage = (next: LanguageCode) => {
-    setLanguage(next);
-    setSelectedCellKey(null);
-    setSentenceInput(
+    const defaultSent =
       next === "el"
         ? "Ο καλός φίλος μου έγραψε ένα μεγάλο γράμμα"
-        : "My good friend wrote a long letter"
-    );
+        : "My good friend wrote a long letter";
+    setLanguage(next);
+    setSelectedCellKey(null);
+    setSentenceInput(defaultSent);
+    setActiveSentence(defaultSent);
   };
 
   const handleDownloadMatrixJson = () => {
@@ -328,6 +353,14 @@ export default function MatrixPage() {
             </div>
           )}
         </section>
+
+        {/* Vaswani et al. (2017) Interpretable Self-Attention Matrix */}
+        {attentionResult && (
+          <LinguisticAttentionMatrix
+            attention={attentionResult}
+            onSelectCellKey={(k) => setSelectedCellKey(k)}
+          />
+        )}
 
         {/* Main 3D Cube + Inspector Grid */}
         <section className="grid gap-6 lg:grid-cols-3">

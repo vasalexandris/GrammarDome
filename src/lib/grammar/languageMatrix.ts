@@ -318,3 +318,220 @@ export function deriveEmergentRules(
 
   return rules;
 }
+
+export type AttentionHeadType = "total" | "agreement" | "semantic" | "syntactic";
+
+export interface AttentionPairInsight {
+  fromIdx: number;
+  toIdx: number;
+  fromWord: string;
+  toWord: string;
+  weight: number; // 0..1 after softmax
+  reason: string;
+}
+
+export interface LinguisticAttentionResult {
+  tokens: WordAnalysis[];
+  cellKeys: string[];
+  heads: Record<AttentionHeadType, number[][]>; // N x N row-normalized (softmax)
+  reasons: string[][]; // N x N explanation
+  topPairs: AttentionPairInsight[];
+}
+
+function softmaxRow(logits: number[], temp = 0.85): number[] {
+  const scaled = logits.map((v) => v / temp);
+  const maxVal = Math.max(...scaled);
+  const exps = scaled.map((v) => Math.exp(v - maxVal));
+  const sum = exps.reduce((a, b) => a + b, 0) || 1;
+  return exps.map((e) => e / sum);
+}
+
+function extractMorphTags(w: WordAnalysis): { gender?: string; number?: string; person?: string } {
+  const txt = `${w.currentFormSummary} ${JSON.stringify(w.currentFeatures)}`.toLowerCase();
+  const gender = /αρσεν|masculine/.test(txt)
+    ? "m"
+    : /θηλυκ|feminine/.test(txt)
+    ? "f"
+    : /ουδέτερ|neuter/.test(txt)
+    ? "n"
+    : undefined;
+  const number = /ενικ|singular/.test(txt)
+    ? "sg"
+    : /πληθυντ|plural/.test(txt)
+    ? "pl"
+    : undefined;
+  const person = /α'\s*πρόσ|1st/.test(txt)
+    ? "1"
+    : /β'\s*πρόσ|2nd/.test(txt)
+    ? "2"
+    : /γ'\s*πρόσ|3rd/.test(txt)
+    ? "3"
+    : undefined;
+  return { gender, number, person };
+}
+
+export async function computeLinguisticAttention(
+  sentence: string,
+  lang: LanguageCode,
+  transitions: MatrixTransition[]
+): Promise<LinguisticAttentionResult> {
+  const analysis =
+    lang === "en"
+      ? analyzeEnglishSentence(sentence.trim())
+      : await analyzeGreekSentenceAsync(sentence.trim());
+
+  const tokens = analysis.tokens.filter((t) => t.pos !== "punctuation");
+  const n = tokens.length;
+  const cellKeys = tokens.map((t) => {
+    const pos: PartOfSpeech =
+      t.pos === "interjection" || t.pos === "unknown" ? "particle" : t.pos;
+    const dim: SemanticDimension = t.semanticDimension || "nature";
+    return cellKey(dim, pos, inferTokenZDepth(t));
+  });
+
+  const transMap = new Map<string, number>();
+  for (const tr of transitions) {
+    transMap.set(`${tr.fromKey}=>${tr.toKey}`, tr.probability);
+  }
+
+  const rawAgree: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+  const rawSem: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+  const rawSyn: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+  const rawTotal: number[][] = Array.from({ length: n }, () => Array(n).fill(0));
+  const reasons: string[][] = Array.from({ length: n }, () => Array(n).fill(""));
+
+  const nominalSet = new Set<PartOfSpeech>(["noun", "adjective", "article", "pronoun", "numeral"]);
+
+  for (let i = 0; i < n; i++) {
+    const wi = tokens[i];
+    const mi = extractMorphTags(wi);
+    const di = wi.semanticDimension || "nature";
+
+    for (let j = 0; j < n; j++) {
+      if (i === j) {
+        rawAgree[i][j] = 0.5;
+        rawSem[i][j] = 0.5;
+        rawSyn[i][j] = 0.5;
+        rawTotal[i][j] = 0.5;
+        reasons[i][j] = "Αυτο-αναφορά λέξης";
+        continue;
+      }
+
+      const wj = tokens[j];
+      const mj = extractMorphTags(wj);
+      const dj = wj.semanticDimension || "nature";
+      const dist = Math.abs(i - j);
+      const why: string[] = [];
+
+      // 1. Agreement Head (Z-axis morphology)
+      let agree = 0.2;
+      if (nominalSet.has(wi.pos) && nominalSet.has(wj.pos)) {
+        if (lang === "el") {
+          let matchScore = 0.9;
+          if (mi.gender && mj.gender && mi.gender === mj.gender) {
+            matchScore += 1.0;
+            why.push("συμφωνία γένους");
+          }
+          if (mi.number && mj.number && mi.number === mj.number) {
+            matchScore += 0.6;
+            why.push("συμφωνία αριθμού");
+          }
+          agree = matchScore;
+        } else {
+          agree = dist <= 2 ? 0.85 : 0.3;
+          if (dist <= 2) why.push("τοπική ονοματική ομάδα");
+        }
+      } else if (
+        (wi.pos === "verb" && (wj.pos === "noun" || wj.pos === "pronoun")) ||
+        (wj.pos === "verb" && (wi.pos === "noun" || wi.pos === "pronoun"))
+      ) {
+        agree = mi.number && mj.number && mi.number === mj.number ? 2.1 : 1.5;
+        why.push("σχέση ρήματος ↔ ορίσματος");
+      }
+
+      // 2. Semantic Head (X-axis 8D dimensions)
+      let sem = 0.3;
+      if (di === dj) {
+        sem = 2.0;
+        why.push(`κοινός άξονας (${SEMANTIC_DIMENSIONS[di]?.label || di})`);
+      } else if (
+        (di === "time" && dj === "manner") ||
+        (di === "manner" && dj === "time")
+      ) {
+        sem = 2.2;
+        why.push("γέφυρα Χρόνου ↔ Δράσης");
+      } else if (
+        (di === "determination" && dj === "nature") ||
+        (di === "nature" && dj === "determination")
+      ) {
+        sem = 2.0;
+        why.push("γέφυρα Προσδιορισμού ↔ Οντότητας");
+      } else if (
+        (di === "modality" && dj === "manner") ||
+        (di === "manner" && dj === "modality")
+      ) {
+        sem = 2.1;
+        why.push("γέφυρα Τροπικότητας ↔ Δράσης");
+      } else if (
+        (di === "space" && (dj === "manner" || dj === "nature")) ||
+        (dj === "space" && (di === "manner" || di === "nature"))
+      ) {
+        sem = 1.7;
+        why.push("χωρική πλαισίωση");
+      }
+
+      // 3. Syntactic / 4D Trajectory Head (T-axis)
+      const pTrans = transMap.get(`${cellKeys[i]}=>${cellKeys[j]}`) || 0;
+      const proxBonus = 1.1 / (1 + 0.45 * (dist - 1));
+      let syn = proxBonus + pTrans * 2.4;
+      if (
+        (wi.pos === "article" && wj.pos === "noun" && j > i) ||
+        (wi.pos === "adjective" && wj.pos === "noun") ||
+        (wi.pos === "preposition" && wj.pos === "noun" && j > i) ||
+        (wi.pos === "adverb" && wj.pos === "verb") ||
+        (wi.pos === "particle" && wj.pos === "verb" && j > i)
+      ) {
+        syn += 1.25;
+        why.push(`συντακτική έλξη (${wi.posLabel.split(" ")[0]}→${wj.posLabel.split(" ")[0]})`);
+      }
+
+      rawAgree[i][j] = agree;
+      rawSem[i][j] = sem;
+      rawSyn[i][j] = syn;
+      rawTotal[i][j] = 0.36 * agree + 0.34 * sem + 0.3 * syn;
+      reasons[i][j] = why.length > 0 ? why.join(" + ") : "ασθενής πλαισιακή συνάφεια";
+    }
+  }
+
+  const heads: Record<AttentionHeadType, number[][]> = {
+    total: rawTotal.map((r) => softmaxRow(r)),
+    agreement: rawAgree.map((r) => softmaxRow(r)),
+    semantic: rawSem.map((r) => softmaxRow(r)),
+    syntactic: rawSyn.map((r) => softmaxRow(r)),
+  };
+
+  const pairs: AttentionPairInsight[] = [];
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (i === j) continue;
+      pairs.push({
+        fromIdx: i,
+        toIdx: j,
+        fromWord: tokens[i].surface,
+        toWord: tokens[j].surface,
+        weight: heads.total[i][j],
+        reason: reasons[i][j],
+      });
+    }
+  }
+  pairs.sort((a, b) => b.weight - a.weight);
+
+  return {
+    tokens,
+    cellKeys,
+    heads,
+    reasons,
+    topPairs: pairs.slice(0, 8),
+  };
+}
+
