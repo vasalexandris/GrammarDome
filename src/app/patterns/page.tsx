@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   Binary,
   Database,
+  Download,
   Eye,
   EyeOff,
   FileText,
@@ -187,6 +188,45 @@ export default function PatternsPage() {
     setAnalyses((prev) => prev.filter((_, i) => i !== idx));
   };
 
+  const handleDownloadPatternsJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      type: "corpus-pattern-analysis",
+      datasetId: activeDatasetId,
+      totalSentences: profiles.length,
+      topFormulas,
+      transitions,
+      distributions,
+      predictionMatrix: predictionRows,
+      sentences: profiles.map((p) => ({
+        sentence: p.sentence,
+        formulaLabel: p.formulaLabel,
+        posSkeleton: p.posSkeleton,
+        tokens: p.tokens.map((t) => ({
+          surface: t.surface,
+          pos: t.pos,
+          posLabel: t.posLabel,
+          semanticDimension: t.semanticDimension,
+          semanticSubcategory: t.semanticSubcategory,
+          lemma: t.lemma,
+          root: t.root,
+          source: t.source,
+        })),
+      })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `grammardome-patterns-${activeDatasetId}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar active="patterns" />
@@ -208,28 +248,41 @@ export default function PatternsPage() {
             </p>
           </div>
 
-          <button
-            id="toggle-blind-mode-btn"
-            type="button"
-            onClick={() => setBlindMode((prev) => !prev)}
-            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
-              blindMode
-                ? "border-[#B45309] bg-[#FFFBEB] text-[#92400E] ring-2 ring-[#B45309]/25"
-                : "border-[#D6D0C6] bg-white text-[#18181B] hover:border-[#0F766E]"
-            }`}
-          >
-            {blindMode ? (
-              <>
-                <Eye className="h-4 w-4 text-[#B45309]" />
-                <span>Έξοδος από Blind Mode</span>
-              </>
-            ) : (
-              <>
-                <EyeOff className="h-4 w-4 text-[#0F766E]" />
-                <span>Blind Mode (Αποκρυπτογράφηση)</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              id="download-patterns-json-btn"
+              type="button"
+              onClick={handleDownloadPatternsJson}
+              title="Λήψη ολόκληρης της ανάλυσης corpus σε JSON"
+              className="inline-flex items-center gap-2 rounded-full border border-[#D6D0C6] bg-white px-4 py-2 text-xs font-medium text-[#18181B] transition-colors hover:border-[#0F766E] hover:text-[#0F766E]"
+            >
+              <Download className="h-4 w-4" />
+              <span>Λήψη JSON</span>
+            </button>
+
+            <button
+              id="toggle-blind-mode-btn"
+              type="button"
+              onClick={() => setBlindMode((prev) => !prev)}
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
+                blindMode
+                  ? "border-[#B45309] bg-[#FFFBEB] text-[#92400E] ring-2 ring-[#B45309]/25"
+                  : "border-[#D6D0C6] bg-white text-[#18181B] hover:border-[#0F766E]"
+              }`}
+            >
+              {blindMode ? (
+                <>
+                  <Eye className="h-4 w-4 text-[#B45309]" />
+                  <span>Έξοδος από Blind Mode</span>
+                </>
+              ) : (
+                <>
+                  <EyeOff className="h-4 w-4 text-[#0F766E]" />
+                  <span>Blind Mode (Αποκρυπτογράφηση)</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Automated Dataset Selector & Batch Import Bar */}
